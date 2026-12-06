@@ -34,6 +34,22 @@ repositories {
 			includeGroup "com.jamieswhiteshirt"
 		}
 	}
+
+	maven {
+		// Trinkets (optional compatibility)
+		url "https://maven.terraformersmc.com/releases"
+		content {
+			includeGroup "dev.emi"
+		}
+	}
+
+	maven {
+		// Cardinal Components API (required by Trinkets)
+		url "https://maven.ladysnake.org/releases"
+		content {
+			includeGroup "dev.onyxstudios.cardinal-components-api"
+		}
+	}
 }
 
 dependencies {
@@ -50,6 +66,11 @@ dependencies {
 
 	// Library mod for the player reach distance
 	include modImplementation("${project.reach_ea_group}:reach-entity-attributes:${project.reach_ea_version}")
+
+	// Optional compatibility with Trinkets (enchanted elytra equipped in a trinket slot)
+	modCompileOnly("dev.emi:trinkets:${project.trinkets_version}") { transitive = false }
+	modCompileOnly("dev.onyxstudios.cardinal-components-api:cardinal-components-base:${project.cca_version}") { transitive = false }
+	modCompileOnly("dev.onyxstudios.cardinal-components-api:cardinal-components-entity:${project.cca_version}") { transitive = false }
 }
 
 processResources {
