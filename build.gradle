@@ -22,8 +22,16 @@ repositories {
 		content {
 			// Library mod For fabric ASM
 			includeGroup "com.github.Chocohead"
-			// Library mod for the player reach distance
+			// Library mod for the player reach distance (fork for 1.20+)
 			includeGroup "com.github.IlMusu"
+		}
+	}
+
+	maven {
+		// Library mod for the player reach distance (original, before 1.20)
+		url "https://maven.jamieswhiteshirt.com/libs-release"
+		content {
+			includeGroup "com.jamieswhiteshirt"
 		}
 	}
 }
@@ -41,7 +49,7 @@ dependencies {
 	include modImplementation("com.github.Chocohead:Fabric-ASM:${project.fabric_asm_version}")
 
 	// Library mod for the player reach distance
-	include modImplementation("com.github.IlMusu:reach-entity-attributes:${project.reach_ea_version}")
+	include modImplementation("${project.reach_ea_group}:reach-entity-attributes:${project.reach_ea_version}")
 }
 
 processResources {
