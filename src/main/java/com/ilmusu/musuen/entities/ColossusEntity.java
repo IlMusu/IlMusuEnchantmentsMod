@@ -68,7 +68,7 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
 
     public void setColossusStack(ItemStack stack)
     {
-        this.stack = stack;
+        this.stack = stack.copy();
     }
 
     public ItemStack getColossusStack()
