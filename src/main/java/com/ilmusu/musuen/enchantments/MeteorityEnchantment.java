@@ -1,11 +1,11 @@
 package com.ilmusu.musuen.enchantments;
 
+import com.ilmusu.musuen.compat.ModCompatibilities;
 import com.ilmusu.musuen.callbacks.FireworkElytraSpeedCallback;
 import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
 import com.ilmusu.musuen.registries.ModEnchantmentTargets;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.EquipmentSlot;
 
 public class MeteorityEnchantment extends Enchantment implements _IEnchantmentExtensions
@@ -32,7 +32,7 @@ public class MeteorityEnchantment extends Enchantment implements _IEnchantmentEx
     {
         FireworkElytraSpeedCallback.EVENT.register(((shooter, firework, velocity) ->
         {
-            int level = EnchantmentHelper.getEquipmentLevel(ModEnchantments.METEORITY, shooter);
+            int level = ModCompatibilities.getEquipmentLevel(ModEnchantments.METEORITY, shooter);
             if(level == 0)
                 return velocity;
 
