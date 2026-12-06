@@ -54,7 +54,7 @@ public class ShockwaveEnchantment extends Enchantment implements _IEnchantmentEx
     {
         Vec3d sideVec = perpendicular.multiply(size);
         Box box = new Box(pos, pos).expand(sideVec.x, 0.5F, sideVec.z);
-        user.world.getOtherEntities(user, box).forEach((entity ->
+        user.getWorld().getOtherEntities(user, box).forEach((entity ->
         {
             if(entity instanceof LivingEntity living && living.isAlive())
             {
@@ -90,8 +90,8 @@ public class ShockwaveEnchantment extends Enchantment implements _IEnchantmentEx
         // Swinging player hand
         new SwingHandMessage().sendToClient((ServerPlayerEntity)player);
         // Playing shield hit sound
-        float pitch = ModUtils.range(player.world.getRandom(), 0.6F, 0.8F);
-        player.world.playSoundFromEntity(null, player, SoundEvents.ITEM_SHIELD_BLOCK, SoundCategory.PLAYERS, 1.0F, pitch);
+        float pitch = ModUtils.range(player.getWorld().getRandom(), 0.6F, 0.8F);
+        player.getWorld().playSoundFromEntity(null, player, SoundEvents.ITEM_SHIELD_BLOCK, SoundCategory.PLAYERS, 1.0F, pitch);
 
         ((_IPlayerTickers)player).addTicker(new _IPlayerTickers.Ticker(duration)
             .onTicking(ticker ->
@@ -100,8 +100,8 @@ public class ShockwaveEnchantment extends Enchantment implements _IEnchantmentEx
                 Vec3d pos = posAtom.get().add(direction.multiply(0.4F));
                 posAtom.set(pos);
 
-                BlockState stateDown = player.world.getBlockState(new BlockPos(pos).down());
-                BlockState state = player.world.getBlockState(new BlockPos(pos));
+                BlockState stateDown = player.getWorld().getBlockState(new BlockPos(pos).down());
+                BlockState state = player.getWorld().getBlockState(new BlockPos(pos));
                 if(!stateDown.getMaterial().blocksMovement() || state.getMaterial().blocksMovement())
                 {
                     ticker.setFinished();

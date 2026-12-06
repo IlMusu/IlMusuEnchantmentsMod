@@ -27,7 +27,7 @@ public class ColossusPartEntity extends Entity implements _IAdditionalSpawnData
 
     public static ColossusPartEntity fromColossus(ColossusEntity owner)
     {
-        ColossusPartEntity part = new ColossusPartEntity(ModEntities.COLOSSUS_PART, owner.getWorld());
+        ColossusPartEntity part = ModEntities.COLOSSUS_PART.create(owner.getWorld());
         part.level = owner.level;
         part.facing = owner.facing;
         part.calculateDimensions();

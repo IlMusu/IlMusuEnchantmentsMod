@@ -27,7 +27,6 @@ public class ModEntities
             Resources.identifier("colossus_part"), FabricEntityTypeBuilder.create(SpawnGroup.MISC, ColossusPartEntity::new)
                 .dimensions(EntityDimensions.changing(0.8F, 0.8F)).build());
     }
-
     public static void registerRenders()
     {
         EntityRendererRegistry.register(COLOSSUS, ColossusRenderer::new);

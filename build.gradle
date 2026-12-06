@@ -1,14 +1,14 @@
 plugins {
-	id 'fabric-loom' version '1.3-SNAPSHOT'
+	id 'fabric-loom' version '1.5-SNAPSHOT'
 	id 'maven-publish'
 }
 
-sourceCompatibility = JavaVersion.VERSION_17
-targetCompatibility = JavaVersion.VERSION_17
-
 version = project.mod_version
 group = project.maven_group
-archivesBaseName = project.archives_base_name
+
+base{
+	archivesName = project.archives_base_name
+}
 
 repositories {
 	// Add repositories to retrieve artifacts from in here.
@@ -17,16 +17,18 @@ repositories {
 	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
 	// for more information about repositories.
 
-	// Library mod For fabric ASM
 	maven {
 		url 'https://jitpack.io'
 		content {
+			// Library mod For fabric ASM
 			includeGroup "com.github.Chocohead"
+			// Library mod for the player reach distance (fork for 1.20+)
+			includeGroup "com.github.IlMusu"
 		}
 	}
 
-	// Library repository for the player reach distance
 	maven {
+		// Library mod for the player reach distance (original, before 1.20)
 		url "https://maven.jamieswhiteshirt.com/libs-release"
 		content {
 			includeGroup "com.jamieswhiteshirt"
@@ -47,7 +49,7 @@ dependencies {
 	include modImplementation("com.github.Chocohead:Fabric-ASM:${project.fabric_asm_version}")
 
 	// Library mod for the player reach distance
-	include modImplementation("com.jamieswhiteshirt:reach-entity-attributes:${project.reach_ea_version}")
+	include modImplementation("${project.reach_ea_group}:reach-entity-attributes:${project.reach_ea_version}")
 }
 
 processResources {
@@ -68,11 +70,14 @@ java {
 	// if it is present.
 	// If you remove this line, sources will not be generated.
 	withSourcesJar()
+	
+	sourceCompatibility = JavaVersion.VERSION_17
+	targetCompatibility = JavaVersion.VERSION_17
 }
 
 jar {
 	from("LICENSE") {
-		rename { "${it}_${project.archivesBaseName}"}
+		rename { "${it}_${base.archivesName}"}
 	}
 }
 
