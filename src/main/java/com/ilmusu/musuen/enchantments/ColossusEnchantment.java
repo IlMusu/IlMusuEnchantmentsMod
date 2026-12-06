@@ -66,7 +66,7 @@ public class ColossusEnchantment extends Enchantment
             Vec3d spawnPos = result.getLeft();
             Direction facing = result.getRight();
 
-            ColossusEntity colossus = new ColossusEntity(ModEntities.COLOSSUS, player.getWorld());
+            ColossusEntity colossus = ModEntities.COLOSSUS.create(player.getWorld());
             colossus.setPos(spawnPos.getX(), spawnPos.getY(), spawnPos.getZ());
             colossus.setFacing(facing);
             colossus.setYaw(player.getRandom().nextFloat()*6.28F);
@@ -105,7 +105,7 @@ public class ColossusEnchantment extends Enchantment
             if(mutable.getY() < 0)
                 return null;
 
-            Vec3d spawnPos = Vec3d.ofCenter(mutable).add(0.5F, 1.1F, 0.5F);
+            Vec3d spawnPos = Vec3d.ofCenter(mutable).add(0, 0.6, 0);
             return new Pair<>(spawnPos, Direction.UP);
         }
 

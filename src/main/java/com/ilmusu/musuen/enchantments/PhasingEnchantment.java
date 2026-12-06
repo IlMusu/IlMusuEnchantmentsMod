@@ -32,7 +32,11 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.*;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.Vec3f;
 
 public class PhasingEnchantment extends Enchantment implements _IDemonicEnchantment
 {
@@ -81,7 +85,7 @@ public class PhasingEnchantment extends Enchantment implements _IDemonicEnchantm
     public static boolean onPhasingKeyBindingPress(PlayerEntity player, int modifiers)
     {
         long lastPhaseTick = ((_IEntityPersistentNbt)player).getPNBT().getLong(PHASING_TAG);
-        if(player.world.getTime() - lastPhaseTick <= TICK_DELAY_BETWEEN_PHASING)
+        if(player.getWorld().getTime() - lastPhaseTick <= TICK_DELAY_BETWEEN_PHASING)
             return false;
 
         // The phasing enchantment must be present on the legs
@@ -95,7 +99,7 @@ public class PhasingEnchantment extends Enchantment implements _IDemonicEnchantm
         // If there was no block on the path of the ray, simply teleport the player there
         BlockHitResult hitResult = ModRaycast.raycastFullBlock(player, 0.0F, distance);
         if(hitResult.getType() == HitResult.Type.MISS)
-            return performPlayerPhasing(player, ModEnchantments.PHASING, hitResult, level);
+            return performPlayerPhasing(player, hitResult, level);
 
         Box box = player.getBoundingBox(player.getPose()).expand(0.3F, 0.0F, 0.3F);
         box = box.withMinY(box.minY+0.6F);
@@ -104,25 +108,25 @@ public class PhasingEnchantment extends Enchantment implements _IDemonicEnchantm
 
         // If it is not possible to phase, teleport to the looked block
         if(phaseResult == null)
-            return performPlayerPhasing(player, ModEnchantments.PHASING, offsetFromDir(hitResult), level);
+            return performPlayerPhasing(player, offsetFromDir(hitResult), level);
 
         // This is the actual phasing
-        return performPlayerPhasing(player, ModEnchantments.PHASING, phaseResult, level);
+        return performPlayerPhasing(player, phaseResult, level);
     }
 
-    private static boolean performPlayerPhasing(PlayerEntity player, Enchantment ench, HitResult result, int level)
+    private static boolean performPlayerPhasing(PlayerEntity player, HitResult result, int level)
     {
         // Modifies the target position to make it more suitable
         Vec3d target = result.getPos();
-        if(player.world.getBlockState(new BlockPos(target)).getMaterial().blocksMovement())
+        if(player.getWorld().getBlockState(new BlockPos(target)).getMaterial().blocksMovement())
             target = new Vec3d(target.getX(), ((int)target.getY())+1, target.getZ());
 
         // Prevents the teleport if the position is out of world
         float preDistance = (float)player.getPos().distanceTo(target);
-        if(player.world.isOutOfHeightLimit(new BlockPos(target)) || preDistance < 2.0F)
+        if(player.getWorld().isOutOfHeightLimit(new BlockPos(target)) || preDistance < 2.0F)
         {
-            float pitch = ModUtils.range(player.world.getRandom(), 0.5F, 0.7F);
-            player.world.playSoundFromEntity(null, player, SoundEvents.ENTITY_BLAZE_DEATH, SoundCategory.PLAYERS, 1.0F, pitch);
+            float pitch = ModUtils.range(player.getWorld().getRandom(), 0.5F, 0.7F);
+            player.getWorld().playSoundFromEntity(null, player, SoundEvents.ENTITY_BLAZE_DEATH, SoundCategory.PLAYERS, 1.0F, pitch);
             return false;
         }
         
@@ -132,7 +136,7 @@ public class PhasingEnchantment extends Enchantment implements _IDemonicEnchantm
             .onEntering((ticker) ->
             {
                 // The player starts to phase, registering in the nbt
-                ((_IEntityPersistentNbt)player).getPNBT().putLong(PHASING_TAG, player.world.getTime()+fovEffectTime);
+                ((_IEntityPersistentNbt)player).getPNBT().putLong(PHASING_TAG, player.getWorld().getTime()+fovEffectTime);
                 // Sending the message for updating the player fov
                 new PhasingSwitchMessage(true).sendToClient((ServerPlayerEntity) player);
 
@@ -142,15 +146,15 @@ public class PhasingEnchantment extends Enchantment implements _IDemonicEnchantm
                 for(float i=0; i<distance; i+=ModUtils.range(player.getRandom(), 0.7F, 1.1F))
                 {
                     Vec3d pos = start.add(direction.multiply(i));
-                    ((ServerWorld)player.world).spawnParticles(ParticleTypes.SONIC_BOOM, pos.x, pos.y, pos.z, 1, 0.0, 0.0, 0.0, 0.0);
+                    ((ServerWorld)player.getWorld()).spawnParticles(ParticleTypes.SONIC_BOOM, pos.x, pos.y, pos.z, 1, 0.0, 0.0, 0.0, 0.0);
                 }
             })
             .onExiting((ticker) ->
             {
                 // Teleporting player
                 player.requestTeleport(finalTarget.x, finalTarget.getY(), finalTarget.getZ());
-                float pitch = ModUtils.range(player.world.getRandom(), 0.8F, 1.2F);
-                player.world.playSoundFromEntity(null, player, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 0.5F, pitch);
+                float pitch = ModUtils.range(player.getWorld().getRandom(), 0.8F, 1.2F);
+                player.getWorld().playSoundFromEntity(null, player, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 0.5F, pitch);
 
                 // Sending the message for updating the player fov
                 new PhasingSwitchMessage(false).sendToClient((ServerPlayerEntity) player);

@@ -15,28 +15,28 @@ public class DemonicEnchantCriterion extends AbstractCriterion<DemonicEnchantCri
 {
     protected static final Identifier ID = Resources.identifier("demonic_enchantment");
 
-    @Override
-    public Identifier getId()
-    {
-        return ID;
-    }
-
     public void trigger(ServerPlayerEntity player, Enchantment enchantment)
     {
         this.trigger(player, conditions -> conditions.matches(enchantment));
     }
 
     @Override
-    protected DemonicEnchantConditions conditionsFromJson(JsonObject obj, EntityPredicate.Extended playerPredicate, AdvancementEntityPredicateDeserializer predicateDeserializer)
+    public Identifier getId()
     {
-        return new DemonicEnchantConditions(this.getId(), playerPredicate);
+        return ID;
+    }
+
+    @Override
+    protected DemonicEnchantConditions conditionsFromJson(JsonObject json, EntityPredicate.Extended predicate, AdvancementEntityPredicateDeserializer serializer)
+    {
+        return new DemonicEnchantConditions(predicate);
     }
 
     public static class DemonicEnchantConditions extends AbstractCriterionConditions
     {
-        public DemonicEnchantConditions(Identifier id, EntityPredicate.Extended entity)
+        private DemonicEnchantConditions(EntityPredicate.Extended player)
         {
-            super(id, entity);
+            super(ID, player);
         }
 
         public boolean matches(Enchantment enchantment)

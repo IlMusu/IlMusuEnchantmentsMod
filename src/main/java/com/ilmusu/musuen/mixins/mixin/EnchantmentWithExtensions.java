@@ -82,6 +82,7 @@ public abstract class EnchantmentWithExtensions
             return false;
         }
 
+        @SuppressWarnings("InvalidInjectorMethodSignature")
         @Inject(method = "getTooltip", locals = LocalCapture.CAPTURE_FAILHARD, at = @At(
                 value = "INVOKE",
                 target = "Lnet/minecraft/item/ItemStack;hasNbt()Z",

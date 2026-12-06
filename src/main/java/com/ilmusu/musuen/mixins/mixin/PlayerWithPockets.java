@@ -89,7 +89,7 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
             slot.arePocketsOpen = this.arePocketsOpen;
 
         PlayerEntity player = (PlayerEntity)(Object)this;
-        if(player.world.isClient)
+        if(player.getWorld().isClient)
             new PocketsToggleMessage(player).sendToServer();
     }
 
@@ -168,7 +168,7 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
 
             PlayerEntity player = (PlayerEntity)(Object)this;
             PocketSlot slot = this.slots.get(i);
-            slot.getStack().inventoryTick(player.world, player, slot.getIndex(), false);
+            slot.getStack().inventoryTick(player.getWorld(), player, slot.getIndex(), false);
         }
     }
 
