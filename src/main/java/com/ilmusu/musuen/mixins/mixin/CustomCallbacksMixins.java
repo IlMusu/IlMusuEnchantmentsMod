@@ -233,8 +233,8 @@ public abstract class CustomCallbacksMixins
         ))
         private void afterSettingStackInPlayerInventory(int slot, ItemStack stack, CallbackInfo ci, DefaultedList<ItemStack> list)
         {
-            PlayerInventory inventory = (PlayerInventory)(Object)this;
             // Player might be null when a PlayerInventory is created as placeholder
+            PlayerInventory inventory = (PlayerInventory)(Object)this;
             if(list != inventory.armor || inventory.player == null)
                 return;
 
