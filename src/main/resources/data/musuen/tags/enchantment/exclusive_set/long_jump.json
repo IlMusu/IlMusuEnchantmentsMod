@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "musuen:sky_jump",
+      "required": false
+    },
+    "minecraft:feather_falling"
+  ]
+}

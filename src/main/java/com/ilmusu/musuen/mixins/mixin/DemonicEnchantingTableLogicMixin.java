@@ -2,12 +2,15 @@ package com.ilmusu.musuen.mixins.mixin;
 
 import com.google.common.collect.Lists;
 import com.ilmusu.musuen.client.particles.colored_enchant.ColoredGlyphParticleEffect;
-import com.ilmusu.musuen.enchantments._IDemonicEnchantment;
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.mixins.MixinSharedData;
 import com.ilmusu.musuen.mixins.interfaces._IDemonicEnchantmentScreenHandler;
 import com.ilmusu.musuen.mixins.interfaces._IModDamageSources;
 import com.ilmusu.musuen.registries.ModConfigurations;
 import com.ilmusu.musuen.registries.ModCriteria;
+import com.ilmusu.musuen.registries.ModEnchantmentTags;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.EnchantingTableBlock;
@@ -18,11 +21,13 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleEffect;
-import net.minecraft.registry.Registries;
+import net.minecraft.registry.DynamicRegistryManager;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.registry.entry.RegistryEntryList;
 import net.minecraft.screen.EnchantmentScreenHandler;
 import net.minecraft.screen.Property;
 import net.minecraft.screen.ScreenHandlerContext;
@@ -41,11 +46,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 public abstract class DemonicEnchantingTableLogicMixin
 {
@@ -88,29 +94,31 @@ public abstract class DemonicEnchantingTableLogicMixin
 
         @Inject(method = "generateEnchantments", at = @At(
                 value = "INVOKE",
-                target = "Lnet/minecraft/enchantment/EnchantmentHelper;generateEnchantments(Lnet/minecraft/util/math/random/Random;Lnet/minecraft/item/ItemStack;IZ)Ljava/util/List;"
+                target = "Lnet/minecraft/enchantment/EnchantmentHelper;generateEnchantments(Lnet/minecraft/util/math/random/Random;Lnet/minecraft/item/ItemStack;ILjava/util/stream/Stream;)Ljava/util/List;"
         ))
-        private void storeGeneratingFromEnchantingTableFlag(ItemStack stack, int slot, int level, CallbackInfoReturnable<List<EnchantmentLevelEntry>> cir)
+        private void storeGeneratingFromEnchantingTableFlag(DynamicRegistryManager registries, ItemStack stack, int slot, int level, CallbackInfoReturnable<List<EnchantmentLevelEntry>> cir)
         {
             MixinSharedData.isGeneratingFromEnchantingTable = true;
+            MixinSharedData.enchantingTableRegistries = registries;
         }
 
         @Inject(method = "generateEnchantments", at = @At(
                 value = "INVOKE",
-                target = "Lnet/minecraft/enchantment/EnchantmentHelper;generateEnchantments(Lnet/minecraft/util/math/random/Random;Lnet/minecraft/item/ItemStack;IZ)Ljava/util/List;",
+                target = "Lnet/minecraft/enchantment/EnchantmentHelper;generateEnchantments(Lnet/minecraft/util/math/random/Random;Lnet/minecraft/item/ItemStack;ILjava/util/stream/Stream;)Ljava/util/List;",
                 shift = At.Shift.AFTER
         ))
-        private void removeGeneratingFromEnchantingTableFlag(ItemStack stack, int slot, int level, CallbackInfoReturnable<List<EnchantmentLevelEntry>> cir)
+        private void removeGeneratingFromEnchantingTableFlag(DynamicRegistryManager registries, ItemStack stack, int slot, int level, CallbackInfoReturnable<List<EnchantmentLevelEntry>> cir)
         {
             MixinSharedData.isGeneratingFromEnchantingTable = false;
+            MixinSharedData.enchantingTableRegistries = null;
         }
 
-        @Inject(method = "method_17411", locals = LocalCapture.CAPTURE_FAILHARD, at = @At(
+        @Inject(method = "method_17411", at = @At(
                 value = "INVOKE",
                 target = "Ljava/util/List;isEmpty()Z"
         ))
         private void modifyEnchantmentListForSlotDisplay(ItemStack itemStack, World world, BlockPos pos, CallbackInfo ci,
-                                                         int i, int j, List<EnchantmentLevelEntry> list)
+                                                         @Local(ordinal = 1) int j, @Local List<EnchantmentLevelEntry> list)
         {
             // Demonic enchanting should be enabled
             if(!ModConfigurations.isDemonicEnchantingEnabled())
@@ -125,7 +133,7 @@ public abstract class DemonicEnchantingTableLogicMixin
 
             // This is a fix which prevents using the @Redirect
             EnchantmentLevelEntry entry = list.get(0);
-            if(entry.enchantment instanceof _IDemonicEnchantment)
+            if(ModEnchantmentHelper.isDemonic(entry.enchantment))
             {
                 // Marking that the enchantment in that slot is demonic
                 this.demonicEnchantments[j] = 1;
@@ -152,8 +160,9 @@ public abstract class DemonicEnchantingTableLogicMixin
 
             this.context.run((world, pos) ->
             {
-                Enchantment enchantment = Enchantment.byRawId(this.enchantmentId[id]);
-                if(!(enchantment instanceof _IDemonicEnchantment))
+                RegistryEntry<Enchantment> enchantment = world.getRegistryManager().get(RegistryKeys.ENCHANTMENT)
+                    .getIndexedEntries().get(this.enchantmentId[id]);
+                if(enchantment == null || !ModEnchantmentHelper.isDemonic(enchantment))
                     return;
 
                 float healthToConsume = (id == 0 ? 10 : id == 1 ? 20 : 40) * 2;
@@ -216,70 +225,71 @@ public abstract class DemonicEnchantingTableLogicMixin
     {
         @Unique private static int enchantingPower = 0;
 
-        @Inject(method = "generateEnchantments", locals = LocalCapture.CAPTURE_FAILHARD, at = @At(
+        @Inject(method = "generateEnchantments", at = @At(
                 value = "INVOKE",
-                target = "Ljava/util/List;isEmpty()Z",
-                ordinal = 0
+                target = "Lnet/minecraft/enchantment/EnchantmentHelper;getPossibleEntries(ILnet/minecraft/item/ItemStack;Ljava/util/stream/Stream;)Ljava/util/List;"
         ))
-        private static void storeEnchantingPower(Random random, ItemStack stack, int level, boolean treasureAllowed,
-                                                 CallbackInfoReturnable<List<EnchantmentLevelEntry>> cir, List<?> list,
-                                                 Item item, int i, float f, List<EnchantmentLevelEntry> list2)
+        private static void storeEnchantingPower(Random random, ItemStack stack, int level, Stream<RegistryEntry<Enchantment>> possibleEnchantments,
+                                                 CallbackInfoReturnable<List<EnchantmentLevelEntry>> cir)
         {
             // Storing the modified power level
             FixEnchantmentGenerationList.enchantingPower = level;
         }
 
-        @Inject(method = "generateEnchantments", locals = LocalCapture.CAPTURE_FAILHARD, at = @At("TAIL"))
-        private static void fixEnchantmentListWithDemonicEnchantments(Random random, ItemStack stack, int level,
-            boolean treasureAllowed, CallbackInfoReturnable<List<EnchantmentLevelEntry>> cir, List<EnchantmentLevelEntry> list)
+        @ModifyReturnValue(method = "generateEnchantments", at = @At("RETURN"))
+        private static List<EnchantmentLevelEntry> fixEnchantmentListWithDemonicEnchantments(List<EnchantmentLevelEntry> list,
+            Random random, ItemStack stack, int level, Stream<RegistryEntry<Enchantment>> possibleEnchantments)
         {
+            // Getting and resetting the modified power level
+            int power = FixEnchantmentGenerationList.enchantingPower;
+            FixEnchantmentGenerationList.enchantingPower = 0;
+
             // Demonic enchanting should be enabled for demonic enchantments to be added manually
-            if(!ModConfigurations.isDemonicEnchantingEnabled())
-                return;
+            if(!ModConfigurations.isDemonicEnchantingEnabled() || power <= 0)
+                return list;
 
             // Check if a demonic enchantment can be added to the list
-            if(!MixinSharedData.isGeneratingFromEnchantingTable || MixinSharedData.skullsAroundEnchantingTable < 3)
-                return;
+            DynamicRegistryManager registries = MixinSharedData.enchantingTableRegistries;
+            if(!MixinSharedData.isGeneratingFromEnchantingTable || registries == null || MixinSharedData.skullsAroundEnchantingTable < 3)
+                return list;
 
             // There is a 1/10 chance of extracting a demonic enchantment
             float extracted = random.nextFloat();
             float additional = (MixinSharedData.skullsAroundEnchantingTable-3)*0.05F;
             if(extracted > 0.10F+additional)
-                return;
-
-            // Getting only the demonic enchantments
-            int power = FixEnchantmentGenerationList.enchantingPower;
-            FixEnchantmentGenerationList.enchantingPower = 0;
+                return list;
 
             // Adding only one demonic enchantment at the beginning of the list
-            List<EnchantmentLevelEntry> demonics = getPossibleDemonicEntries(power, stack, list);
+            List<EnchantmentLevelEntry> demonics = getPossibleDemonicEntries(registries, power, stack, list);
             Weighting.getRandom(random, demonics).ifPresent((entry -> list.add(0, entry)));
+            return list;
         }
 
         // Copied and modified from the EnchantmentHelper
         @Unique
-        private static List<EnchantmentLevelEntry> getPossibleDemonicEntries(int power, ItemStack stack, List<EnchantmentLevelEntry> generated)
+        private static List<EnchantmentLevelEntry> getPossibleDemonicEntries(DynamicRegistryManager registries, int power, ItemStack stack, List<EnchantmentLevelEntry> generated)
         {
             ArrayList<EnchantmentLevelEntry> list = Lists.newArrayList();
-            Item item = stack.getItem();
             boolean isBook = stack.isOf(Items.BOOK);
 
-            block0: for (Enchantment demonic : Registries.ENCHANTMENT)
+            Optional<RegistryEntryList.Named<Enchantment>> demonics = registries.get(RegistryKeys.ENCHANTMENT).getEntryList(ModEnchantmentTags.DEMONIC);
+            if(demonics.isEmpty())
+                return list;
+
+            block0: for (RegistryEntry<Enchantment> demonic : demonics.get())
             {
-                // The enchantment must be demonic
-                if(!(demonic instanceof _IDemonicEnchantment))
-                    continue;
-                // The target must be acceptable and not a book
-                if(!demonic.target.isAcceptableItem(item) && !isBook)
+                Enchantment enchantment = demonic.value();
+                // The target must be acceptable or a book
+                if(!enchantment.isPrimaryItem(stack) && !isBook)
                     continue;
                 // The demonic enchantment must be compatible with the already generated enchantments
-                if(generated.stream().anyMatch((entry -> !entry.enchantment.canCombine(demonic))))
+                if(generated.stream().anyMatch((entry -> !Enchantment.canBeCombined(entry.enchantment, demonic))))
                     continue;
 
-                for (int i = demonic.getMaxLevel(); i > demonic.getMinLevel()-1; --i)
+                for (int i = enchantment.getMaxLevel(); i >= enchantment.getMinLevel(); --i)
                 {
                     // Adding the enchantment at the max possible level given the power
-                    if (power < demonic.getMinPower(i) || power > demonic.getMaxPower(i))
+                    if (power < enchantment.getMinPower(i) || power > enchantment.getMaxPower(i))
                         continue;
 
                     list.add(new EnchantmentLevelEntry(demonic, i));

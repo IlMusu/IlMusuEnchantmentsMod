@@ -4,51 +4,54 @@ import com.ilmusu.musuen.Resources;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.packet.Packet;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
+import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerChunkManager;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.thread.ReentrantThreadExecutor;
 import net.minecraft.world.chunk.WorldChunk;
 
 import java.lang.reflect.InvocationTargetException;
-import java.util.function.Supplier;
 
-public abstract class _Message
+public abstract class _Message implements CustomPayload
 {
 	public final Identifier IDENTIFIER;
+	public final CustomPayload.Id<_Message> ID;
 
 	public _Message(String name)
 	{
 		IDENTIFIER = Resources.identifier(name);
+		ID = new CustomPayload.Id<>(IDENTIFIER);
 	}
 
-	public void tryToDecodeAndHandle(ReentrantThreadExecutor<? extends Runnable> executor, Supplier<PlayerEntity> playerGetter, PacketByteBuf buf)
+	@Override
+	public Id<? extends CustomPayload> getId()
 	{
-		try
-		{
-			// Trying to instantiate a new message on the client
-			_Message message = this.getClass().getDeclaredConstructor().newInstance();
-			// Decoding the message contained in the buffer
-			message.decode(buf);
-			// Executing the handler
-			executor.execute(() ->
-			{
-				PlayerEntity player = playerGetter.get();
+		return ID;
+	}
 
-				// Default handler
-				message.handle(player);
-			});
-		}
-		catch (InstantiationException | IllegalAccessException | InvocationTargetException |NoSuchMethodException e)
+	public PacketCodec<RegistryByteBuf, _Message> createCodec()
+	{
+		return PacketCodec.of((message, buf) -> message.encode(buf), buf ->
 		{
-			e.printStackTrace();
-		}
+			try
+			{
+				// Instantiating a new message and decoding the data contained in the buffer
+				_Message message = this.getClass().getDeclaredConstructor().newInstance();
+				message.decode(buf);
+				return message;
+			}
+			catch (InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e)
+			{
+				throw new IllegalStateException("Unable to decode message "+IDENTIFIER, e);
+			}
+		});
 	}
 
 	public abstract PacketByteBuf encode(PacketByteBuf buf);
@@ -57,20 +60,17 @@ public abstract class _Message
 
 	public void sendToClient(ServerPlayerEntity player)
 	{
-		ServerPlayNetworking.send(player, IDENTIFIER, this.encode(PacketByteBufs.create()));
+		ServerPlayNetworking.send(player, this);
 	}
 
 	public void sendToClientsTracking(WorldChunk chunk)
 	{
-		ServerChunkManager manager = ((ServerChunkManager)chunk.getWorld().getChunkManager());
-		manager.threadedAnvilChunkStorage.getPlayersWatchingChunk(chunk.getPos(), false).forEach(this::sendToClient);
+		PlayerLookup.tracking((ServerWorld)chunk.getWorld(), chunk.getPos()).forEach(this::sendToClient);
 	}
 
 	public void sendToClientsTracking(Entity entity)
 	{
-		ServerChunkManager manager = ((ServerChunkManager)entity.getEntityWorld().getChunkManager());
-		Packet<?> packet = ServerPlayNetworking.createS2CPacket(IDENTIFIER, this.encode(PacketByteBufs.create()));
-		manager.threadedAnvilChunkStorage.sendToOtherNearbyPlayers(entity, packet);
+		PlayerLookup.tracking(entity).forEach(this::sendToClient);
 	}
 
 	public void sendToClientsTrackingAndSelf(ServerPlayerEntity player)
@@ -89,6 +89,6 @@ public abstract class _Message
 	@Environment(EnvType.CLIENT)
 	public void sendToServer()
 	{
-		ClientPlayNetworking.send(IDENTIFIER, this.encode(PacketByteBufs.create()));
+		ClientPlayNetworking.send(this);
 	}
 }

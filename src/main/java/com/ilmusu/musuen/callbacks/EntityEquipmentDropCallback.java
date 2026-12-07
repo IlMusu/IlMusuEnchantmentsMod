@@ -8,11 +8,11 @@ import net.minecraft.entity.damage.DamageSource;
 public interface EntityEquipmentDropCallback
 {
     Event<EntityEquipmentDropCallback> EVENT = EventFactory.createArrayBacked(EntityEquipmentDropCallback.class,
-            (listeners) -> (entity, source, lootingMultiplier, allowDrops) ->
+            (listeners) -> (entity, source, causedByPlayer) ->
             {
                 for (EntityEquipmentDropCallback listener : listeners)
-                    listener.handler(entity, source, lootingMultiplier, allowDrops);
+                    listener.handler(entity, source, causedByPlayer);
             });
 
-    void handler(Entity entity, DamageSource source, int lootingMultiplier, boolean allowDrops);
+    void handler(Entity entity, DamageSource source, boolean causedByPlayer);
 }

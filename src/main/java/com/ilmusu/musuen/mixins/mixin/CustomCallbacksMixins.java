@@ -10,6 +10,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.InGameHud;
 import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.render.item.HeldItemRenderer;
@@ -27,6 +28,7 @@ import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.entity.projectile.TridentEntity;
 import net.minecraft.item.*;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.collection.DefaultedList;
@@ -37,6 +39,9 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.spawner.PhantomSpawner;
 import org.jetbrains.annotations.Nullable;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -45,7 +50,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
+
+import java.util.List;
 
 public abstract class CustomCallbacksMixins
 {
@@ -54,56 +60,56 @@ public abstract class CustomCallbacksMixins
     {
         @Inject(method = "onEntityHit", at = @At(
                 value = "INVOKE",
-                target = "Lnet/minecraft/entity/LivingEntity;getGroup()Lnet/minecraft/entity/EntityGroup;"
+                target = "Lnet/minecraft/enchantment/EnchantmentHelper;getDamage(Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/Entity;Lnet/minecraft/entity/damage/DamageSource;F)F"
         ))
         private void beforeComputingEnchantmentDamage(EntityHitResult result, CallbackInfo ci)
         {
             TridentEntity trident = ((TridentEntity)(Object)this);
             PlayerAttackCallback.BEFORE_ENCHANTMENT_DAMAGE.invoker().handler(
-                    trident.getOwner(), trident.getItemStack(), result.getEntity(), Hand.MAIN_HAND);
+                    trident.getOwner(), trident.getWeaponStack(), result.getEntity(), Hand.MAIN_HAND);
         }
 
         @Inject(method = "onEntityHit", at = @At(
                 value = "INVOKE",
-                target = "Lnet/minecraft/enchantment/EnchantmentHelper;getAttackDamage(Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/EntityGroup;)F",
+                target = "Lnet/minecraft/enchantment/EnchantmentHelper;getDamage(Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/Entity;Lnet/minecraft/entity/damage/DamageSource;F)F",
                 shift = At.Shift.AFTER
         ))
         private void afterComputingEnchantmentDamage(EntityHitResult result, CallbackInfo ci)
         {
             TridentEntity trident = ((TridentEntity)(Object)this);
             PlayerAttackCallback.AFTER_ENCHANTMENT_DAMAGE.invoker().handler(
-                    trident.getOwner(), trident.getItemStack(), result.getEntity(), Hand.MAIN_HAND);
+                    trident.getOwner(), trident.getWeaponStack(), result.getEntity(), Hand.MAIN_HAND);
         }
     }
 
     @Mixin(TridentItem.class)
     public abstract static class TridentItemCallbacks
     {
-        @Inject(method = "onStoppedUsing", locals = LocalCapture.CAPTURE_FAILHARD, at = @At(
+        @Inject(method = "onStoppedUsing", at = @At(
                 value = "INVOKE",
                 target = "Lnet/minecraft/world/World;spawnEntity(Lnet/minecraft/entity/Entity;)Z",
                 shift = At.Shift.AFTER
         ))
         private void afterShootingTrident(ItemStack stack, World world, LivingEntity user, int remainingUseTicks, CallbackInfo ci,
-                                          PlayerEntity player, int i, int j, TridentEntity projectile)
+                                          @Local TridentEntity projectile)
         {
             ProjectileShotCallback.AFTER.invoker().handler(user, projectile.getItemStack(), projectile);
         }
     }
 
-    @Mixin(BowItem.class)
-    public abstract static class ArrowItemCallbacks
+    @Mixin(RangedWeaponItem.class)
+    public abstract static class RangedWeaponItemCallbacks
     {
-        @Inject(method = "onStoppedUsing", locals = LocalCapture.CAPTURE_FAILHARD, at = @At(
+        @Inject(method = "shootAll", at = @At(
                 value = "INVOKE",
-                target = "Lnet/minecraft/world/World;spawnEntity(Lnet/minecraft/entity/Entity;)Z",
+                target = "Lnet/minecraft/server/world/ServerWorld;spawnEntity(Lnet/minecraft/entity/Entity;)Z",
                 shift = At.Shift.AFTER
         ))
-        private void afterArrowEntityCreated(ItemStack stack, World world, LivingEntity user, int remainingUseTicks, CallbackInfo ci,
-                                             PlayerEntity playerEntity, boolean bl, ItemStack itemStack, int i, float f,
-                                             boolean bl2, ArrowItem arrowItem, PersistentProjectileEntity projectile)
+        private void afterProjectileEntityCreated(ServerWorld world, LivingEntity shooter, Hand hand, ItemStack stack,
+                                                  List<ItemStack> projectiles, float speed, float divergence, boolean critical,
+                                                  @Nullable LivingEntity target, CallbackInfo ci, @Local ProjectileEntity projectile)
         {
-            ProjectileShotCallback.AFTER.invoker().handler(user, stack, projectile);
+            ProjectileShotCallback.AFTER.invoker().handler(shooter, stack, projectile);
         }
     }
 
@@ -116,22 +122,12 @@ public abstract class CustomCallbacksMixins
             ProjectileLoadCallback.BEFORE.invoker().handler(shooter, crossbow);
         }
 
-        @Inject(method = "shoot", locals = LocalCapture.CAPTURE_FAILHARD, at = @At(
-                value = "INVOKE",
-                target = "Lnet/minecraft/world/World;spawnEntity(Lnet/minecraft/entity/Entity;)Z",
-                shift = At.Shift.AFTER
-        ))
-        private static void afterShootingProjectile(World world, LivingEntity shooter, Hand hand, ItemStack crossbow,
-                                                    ItemStack projectile, float soundPitch, boolean creative, float speed, float divergence, float simulated,
-                                                    CallbackInfo ci, boolean isFirework, ProjectileEntity projectileEntity)
+        @Inject(method = "shootAll(Lnet/minecraft/world/World;Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/util/Hand;Lnet/minecraft/item/ItemStack;FFLnet/minecraft/entity/LivingEntity;)V", at = @At("TAIL"))
+        private void afterShootingAllProjectiles(World world, LivingEntity shooter, Hand hand, ItemStack stack, float speed,
+                                                 float divergence, @Nullable LivingEntity target, CallbackInfo ci)
         {
-            ProjectileShotCallback.AFTER.invoker().handler(shooter, crossbow, projectileEntity);
-        }
-
-        @Inject(method = "postShoot", at = @At("HEAD"))
-        private static void afterShootingAllProjectiles(World world, LivingEntity shooter, ItemStack stack, CallbackInfo ci)
-        {
-            ProjectileShotCallback.AFTER_MULTIPLE.invoker().handler(shooter, stack, null);
+            if(!world.isClient)
+                ProjectileShotCallback.AFTER_MULTIPLE.invoker().handler(shooter, stack, null);
         }
     }
 
@@ -154,7 +150,8 @@ public abstract class CustomCallbacksMixins
     {
         @Inject(method = "attack", at = @At(
                 value = "INVOKE",
-                target = "Lnet/minecraft/entity/player/PlayerEntity;getAttributeValue(Lnet/minecraft/entity/attribute/EntityAttribute;)D"
+                target = "Lnet/minecraft/entity/player/PlayerEntity;getDamageAgainst(Lnet/minecraft/entity/Entity;FLnet/minecraft/entity/damage/DamageSource;)F",
+                ordinal = 0
         ))
         private void beforeComputingEnchantmentDamage(Entity target, CallbackInfo ci)
         {
@@ -172,10 +169,7 @@ public abstract class CustomCallbacksMixins
             PlayerAttackCallback.AFTER_ENCHANTMENT_DAMAGE.invoker().handler(player, player.getMainHandStack(), target, Hand.MAIN_HAND);
         }
 
-        @ModifyVariable(method = "getBlockBreakingSpeed", at = @At(
-                value = "TAIL",
-                shift = At.Shift.BEFORE
-        ))
+        @ModifyReturnValue(method = "getBlockBreakingSpeed", at = @At("RETURN"))
         private float afterComputingBlockBreakingSpeed(float speed)
         {
             PlayerEntity player = (PlayerEntity)(Object)this;
@@ -211,7 +205,7 @@ public abstract class CustomCallbacksMixins
         @Inject(method = "equipStack", at = @At("TAIL"))
         private void afterEquippingStack(EquipmentSlot slot, ItemStack stack, CallbackInfo ci)
         {
-            if(slot.getType() == EquipmentSlot.Type.ARMOR)
+            if(slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR)
                 PlayerEquipCallback.ARMOR.invoker().handler((PlayerEntity) (Object) this, stack, slot);
             else if(slot == EquipmentSlot.MAINHAND)
                 PlayerEquipCallback.MAINHAND.invoker().handler((PlayerEntity) (Object) this, stack, slot);
@@ -227,11 +221,11 @@ public abstract class CustomCallbacksMixins
     @Mixin(PlayerInventory.class)
     public abstract static class PlayerInventoryCallbacks
     {
-        @Inject(method = "setStack", locals = LocalCapture.CAPTURE_FAILHARD, at = @At(
+        @Inject(method = "setStack", at = @At(
                 value = "INVOKE",
                 target = "Lnet/minecraft/util/collection/DefaultedList;set(ILjava/lang/Object;)Ljava/lang/Object;"
         ))
-        private void afterSettingStackInPlayerInventory(int slot, ItemStack stack, CallbackInfo ci, DefaultedList<ItemStack> list)
+        private void afterSettingStackInPlayerInventory(int slot, ItemStack stack, CallbackInfo ci, @Local DefaultedList<ItemStack> list)
         {
             // Player might be null when a PlayerInventory is created as placeholder
             PlayerInventory inventory = (PlayerInventory)(Object)this;
@@ -248,7 +242,10 @@ public abstract class CustomCallbacksMixins
     {
         @Shadow private @Nullable LivingEntity shooter;
 
-        @ModifyVariable(method = "tick", at = @At("STORE"))
+        @ModifyExpressionValue(method = "tick", at = @At(
+                value = "INVOKE",
+                target = "Lnet/minecraft/entity/LivingEntity;getRotationVector()Lnet/minecraft/util/math/Vec3d;"
+        ))
         private Vec3d beforeComputingElytraVelocity(Vec3d rotation)
         {
             return FireworkElytraSpeedCallback.EVENT.invoker().handler(this.shooter, (FireworkRocketEntity)(Object)this, rotation);
@@ -269,7 +266,7 @@ public abstract class CustomCallbacksMixins
     public abstract static class LivingEntityCallbacks
     {
         @Shadow public abstract boolean isFallFlying();
-        @Shadow protected abstract void jump();
+        @Shadow public abstract void jump();
 
         @Shadow private int jumpingCooldown;
         @Shadow protected boolean jumping;
@@ -288,8 +285,8 @@ public abstract class CustomCallbacksMixins
             LivingEntityElytraLandCallback.EVENT.invoker().handler((LivingEntity)(Object)this);
         }
 
-        @ModifyVariable(method = "applyArmorToDamage", at = @At(value = "LOAD", ordinal = 2), argsOnly = true)
-        private float beforeApplyingProtectionToDamage(float damage, DamageSource source)
+        @ModifyReturnValue(method = "applyArmorToDamage", at = @At("RETURN"))
+        private float beforeApplyingProtectionToDamage(float damage, DamageSource source, float amount)
         {
             if(damage <= 0)
                 return damage;
@@ -308,7 +305,11 @@ public abstract class CustomCallbacksMixins
             return (int)LivingEntityDamageCallback.BEFORE_FALL.invoker().handler(entity, damageSource, damage);
         }
 
-        @Inject(method = "applyDamage", at = @At(value = "RETURN", ordinal = 2))
+        @Inject(method = "applyDamage", at = @At(
+                value = "INVOKE",
+                target = "Lnet/minecraft/entity/LivingEntity;emitGameEvent(Lnet/minecraft/registry/entry/RegistryEntry;)V",
+                shift = At.Shift.AFTER
+        ))
         private void afterApplyingDamage(DamageSource source, float amount, CallbackInfo ci)
         {
             LivingEntity entity = (LivingEntity)(Object)this;
@@ -382,10 +383,10 @@ public abstract class CustomCallbacksMixins
         }
 
         @Inject(method = "dropEquipment", at = @At("HEAD"))
-        private void onDroppingEquipment(DamageSource source, int lootingMultiplier, boolean allowDrops, CallbackInfo ci)
+        private void onDroppingEquipment(ServerWorld world, DamageSource source, boolean causedByPlayer, CallbackInfo ci)
         {
             LivingEntity dropper = (LivingEntity)(Object)this;
-            EntityEquipmentDropCallback.EVENT.invoker().handler(dropper, source, lootingMultiplier, allowDrops);
+            EntityEquipmentDropCallback.EVENT.invoker().handler(dropper, source, causedByPlayer);
         }
     }
 
@@ -412,12 +413,11 @@ public abstract class CustomCallbacksMixins
     @Mixin(Entity.class)
     public abstract static class EntityCallbacks
     {
-        @Inject(method = "dropStack(Lnet/minecraft/item/ItemStack;F)Lnet/minecraft/entity/ItemEntity;",
-                locals = LocalCapture.CAPTURE_FAILHARD, cancellable = true, at = @At(
+        @Inject(method = "dropStack(Lnet/minecraft/item/ItemStack;F)Lnet/minecraft/entity/ItemEntity;", cancellable = true, at = @At(
                 value = "INVOKE",
                 target = "Lnet/minecraft/world/World;spawnEntity(Lnet/minecraft/entity/Entity;)Z"
         ))
-        private void beforeEntityDropsItemStack(ItemStack stack, float yOffset, CallbackInfoReturnable<ItemEntity> cir, ItemEntity item)
+        private void beforeEntityDropsItemStack(ItemStack stack, float yOffset, CallbackInfoReturnable<ItemEntity> cir, @Local ItemEntity item)
         {
             DamageSource source = ((_IEntityDeathSource)this).getDeathDamageSource();
             Entity entity = (Entity)(Object)this;
@@ -479,8 +479,8 @@ public abstract class CustomCallbacksMixins
         @Unique
         private static boolean shouldPreventNbtChangeAnimation(ItemStack prevStack, ItemStack newStack)
         {
-            return  (newStack.hasNbt() && newStack.getNbt().getBoolean(Resources.DONT_ANIMATE_TAG)) ||
-                    (prevStack.hasNbt() && prevStack.getNbt().getBoolean(Resources.DONT_ANIMATE_TAG));
+            return  ModUtils.getCustomBoolean(newStack, Resources.DONT_ANIMATE_TAG) ||
+                    ModUtils.getCustomBoolean(prevStack, Resources.DONT_ANIMATE_TAG);
         }
     }
 
@@ -571,13 +571,13 @@ public abstract class CustomCallbacksMixins
     @Mixin(InGameHud.class)
     public static abstract class InGameHudCallbacks
     {
-        @Inject(method = "render", at = @At(
+        @Inject(method = "renderMiscOverlays", at = @At(
                 value = "INVOKE",
                 target = "Lnet/minecraft/client/network/ClientPlayerEntity;getFrozenTicks()I"
         ))
-        private void afterRenderingOverlays(DrawContext context, float tickDelta, CallbackInfo ci)
+        private void afterRenderingOverlays(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci)
         {
-            HudRenderCallback.AFTER_OVERLAYS.invoker().handler(context, tickDelta);
+            HudRenderCallback.AFTER_OVERLAYS.invoker().handler(context, tickCounter.getTickDelta(false));
         }
     }
 }

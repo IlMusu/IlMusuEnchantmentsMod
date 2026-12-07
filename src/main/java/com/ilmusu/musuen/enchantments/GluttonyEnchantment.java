@@ -1,41 +1,21 @@
 package com.ilmusu.musuen.enchantments;
 
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.callbacks.PlayerTickCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
 import com.ilmusu.musuen.registries.ModConfigurations;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.registries.ModSoundEvents;
 import com.ilmusu.musuen.utils.ModUtils;
 import com.ilmusu.musuen.utils.Ticks;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.EnchantmentTarget;
-import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.FoodComponent;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.sound.SoundCategory;
 
-public class GluttonyEnchantment extends Enchantment
+public class GluttonyEnchantment
 {
     private static final float MAX_FOOD_LEVEL = 20.0F;
-
-    public GluttonyEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, EnchantmentTarget.ARMOR_HEAD, new EquipmentSlot[]{EquipmentSlot.HEAD});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
 
     static
     {
@@ -48,7 +28,7 @@ public class GluttonyEnchantment extends Enchantment
             if(!player.getHungerManager().isNotFull())
                 return;
 
-            int level = EnchantmentHelper.getEquipmentLevel(ModEnchantments.GLUTTONY, player);
+            int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.GLUTTONY, player);
             if(level == 0)
                 return;
 
@@ -64,18 +44,19 @@ public class GluttonyEnchantment extends Enchantment
                     return;
                 // Playing a hungry sound to inform the player that there is no more edible food in the inventory
                 float pitch = ModUtils.range(player.getRandom(), 0.7F, 1.3F);
-                player.playSound(ModSoundEvents.LIVING_STOMACH_RUMBLE, SoundCategory.PLAYERS, 0.8F, pitch);
+                player.playSoundToPlayer(ModSoundEvents.LIVING_STOMACH_RUMBLE, SoundCategory.PLAYERS, 0.8F, pitch);
                 return;
             }
 
             // Avoiding wasting too much food
-            int restorableFood = stack.getItem().getFoodComponent().getHunger();
+            FoodComponent foodComponent = stack.get(DataComponentTypes.FOOD);
+            int restorableFood = foodComponent.nutrition();
             int foodLevel = player.getHungerManager().getFoodLevel();
             if(!shouldEatFood(foodLevel, restorableFood))
                 return;
 
             // Eating food if existing
-            player.eatFood(player.getWorld(), stack);
+            player.eatFood(player.getWorld(), stack, foodComponent);
             // Inefficiency when the enchantment is not at max level
             float inefficiencyAmount = new ModUtils.Linear(1, 0.7F, 3, 1.0F).of(level);
             int newRestorableFood = Math.min((int)(restorableFood*inefficiencyAmount), 1);
@@ -97,9 +78,10 @@ public class GluttonyEnchantment extends Enchantment
         for(int i=0; i<player.getInventory().size(); ++i)
         {
             ItemStack stack = player.getInventory().getStack(i);
-            if(!stack.getItem().isFood())
+            FoodComponent foodComponent = stack.get(DataComponentTypes.FOOD);
+            if(foodComponent == null)
                 continue;
-            int hunger = stack.getItem().getFoodComponent().getHunger();
+            int hunger = foodComponent.nutrition();
             if(hunger < foodHunger)
             {
                 foodHunger = hunger;

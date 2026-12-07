@@ -2,93 +2,146 @@ package com.ilmusu.musuen.registries;
 
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.enchantments.*;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
 import net.minecraft.enchantment.Enchantment;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import org.apache.commons.lang3.function.TriFunction;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.registry.RegistryWrapper;
+import net.minecraft.registry.entry.RegistryEntry;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
 
 public class ModEnchantments
 {
-    public static Enchantment LACERATION;
-    public static Enchantment SKEWERING;
-    public static Enchantment BERSERKER;
-    public static Enchantment UNEARTHING;
-    public static Enchantment OVERCHARGED;
-    public static Enchantment PHASING;
-    public static Enchantment GUILLOTINING;
-    public static Enchantment DEMONCTION;
-    public static Enchantment REACHING;
-    public static Enchantment POCKETED;
-    public static Enchantment VEIN_MINER;
-    public static Enchantment ATTRACTION;
-    public static Enchantment METEORITY;
-    public static Enchantment WINGSPAN;
-    public static Enchantment ALIGHTING;
-    public static Enchantment TELEKINESIS;
-    public static Enchantment SKY_JUMP;
-    public static Enchantment LONG_JUMP;
-    public static Enchantment SKYHOOK;
-    public static Enchantment REFLECTION;
-    public static Enchantment SHOCKWAVE;
-    public static Enchantment COVERAGE;
-    public static Enchantment EVERLASTING;
-    public static Enchantment ZERO_GRAVITY;
-    public static Enchantment DREAMLIKE;
-    public static Enchantment GLUTTONY;
-    public static Enchantment MULTI_ARROW;
-    public static Enchantment SCYTHING;
-    public static Enchantment EVOLVING;
-    public static Enchantment EXPERIENCING;
-    public static Enchantment CRITTING;
-    public static Enchantment COLOSSUS;
+    // Since Minecraft 1.21 the enchantments are data driven: they are defined inside the data pack of the mod
+    // (data/musuen/enchantment) and the code can only reference them through their registry keys.
+    public static final RegistryKey<Enchantment> LACERATION = key("laceration");
+    public static final RegistryKey<Enchantment> SKEWERING = key("skewering");
+    public static final RegistryKey<Enchantment> BERSERKER = key("berserker");
+    public static final RegistryKey<Enchantment> UNEARTHING = key("unearthing");
+    public static final RegistryKey<Enchantment> OVERCHARGED = key("overcharged");
+    public static final RegistryKey<Enchantment> PHASING = key("phasing");
+    public static final RegistryKey<Enchantment> GUILLOTINING = key("guillotining");
+    public static final RegistryKey<Enchantment> DEMONCTION = key("demonction");
+    public static final RegistryKey<Enchantment> REACHING = key("reaching");
+    public static final RegistryKey<Enchantment> POCKETED = key("pocketed");
+    public static final RegistryKey<Enchantment> VEIN_MINER = key("vein_miner");
+    public static final RegistryKey<Enchantment> ATTRACTION = key("attraction");
+    public static final RegistryKey<Enchantment> METEORITY = key("meteority");
+    public static final RegistryKey<Enchantment> WINGSPAN = key("wingspan");
+    public static final RegistryKey<Enchantment> ALIGHTING = key("alighting");
+    public static final RegistryKey<Enchantment> TELEKINESIS = key("telekinesis");
+    public static final RegistryKey<Enchantment> SKY_JUMP = key("sky_jump");
+    public static final RegistryKey<Enchantment> LONG_JUMP = key("long_jump");
+    public static final RegistryKey<Enchantment> SKYHOOK = key("skyhook");
+    public static final RegistryKey<Enchantment> REFLECTION = key("reflection");
+    public static final RegistryKey<Enchantment> SHOCKWAVE = key("shockwave");
+    public static final RegistryKey<Enchantment> COVERAGE = key("coverage");
+    public static final RegistryKey<Enchantment> EVERLASTING = key("everlasting");
+    public static final RegistryKey<Enchantment> ZERO_GRAVITY = key("zero_gravity");
+    public static final RegistryKey<Enchantment> DREAMLIKE = key("dreamlike");
+    public static final RegistryKey<Enchantment> GLUTTONY = key("gluttony");
+    public static final RegistryKey<Enchantment> MULTI_ARROW = key("multi_arrow");
+    public static final RegistryKey<Enchantment> SCYTHING = key("scything");
+    public static final RegistryKey<Enchantment> EVOLVING = key("evolving");
+    public static final RegistryKey<Enchantment> EXPERIENCING = key("experiencing");
+    public static final RegistryKey<Enchantment> CRITTING = key("critting");
+    public static final RegistryKey<Enchantment> COLOSSUS = key("colossus");
+
+    // The code extensions of the enchantments (additional attack damage, break speed, ...)
+    private static final Map<RegistryKey<Enchantment>, _IEnchantmentExtensions> EXTENSIONS = new HashMap<>();
 
     public static void register()
     {
-        LACERATION = registerEnchantmentIfEnabled("laceration", LacerationEnchantment::new, Enchantment.Rarity.RARE, 1, 5);
-        SKEWERING = registerEnchantmentIfEnabled("skewering", SkeweringEnchantment::new, Enchantment.Rarity.RARE, 1, 5);
-        BERSERKER = registerEnchantmentIfEnabled("berserker", BerserkerEnchantment::new, Enchantment.Rarity.VERY_RARE, 1, 5);
-        UNEARTHING = registerEnchantmentIfEnabled("unearthing", UnearthingEnchantment::new, Enchantment.Rarity.RARE, 1, 5);
-        OVERCHARGED = registerEnchantmentIfEnabled("overcharged", OverchargeEnchantment::new, Enchantment.Rarity.RARE, 1, 5);
-        PHASING = registerEnchantmentIfEnabled("phasing", PhasingEnchantment::new, Enchantment.Rarity.VERY_RARE, 1, 5);
-        GUILLOTINING = registerEnchantmentIfEnabled("guillotining", GuillotiningEnchantment::new, Enchantment.Rarity.VERY_RARE, 1, 3);
-        LONG_JUMP = registerEnchantmentIfEnabled("long_jump", LongJumpEnchantment::new, Enchantment.Rarity.UNCOMMON, 1, 5);
-        DEMONCTION = registerEnchantmentIfEnabled("demonction", DemonctionEnchantment::new, Enchantment.Rarity.RARE, 1, 4);
-        REACHING = registerEnchantmentIfEnabled("reaching", ReachingEnchantment::new, Enchantment.Rarity.UNCOMMON, 1, 5);
-        POCKETED = registerEnchantmentIfEnabled("pocketed", PocketedEnchantment::new, Enchantment.Rarity.UNCOMMON, 1, 5);
-        VEIN_MINER = registerEnchantmentIfEnabled("vein_miner", VeinMinerEnchantment::new, Enchantment.Rarity.RARE, 1, 3);
-        ATTRACTION = registerEnchantmentIfEnabled("attraction", AttractionEnchantment::new, Enchantment.Rarity.RARE, 1, 3);
-        METEORITY = registerEnchantmentIfEnabled("meteority", MeteorityEnchantment::new, Enchantment.Rarity.UNCOMMON, 1, 3);
-        WINGSPAN = registerEnchantmentIfEnabled("wingspan", WingspanEnchantment::new, Enchantment.Rarity.COMMON, 1, 5);
-        ALIGHTING = registerEnchantmentIfEnabled("alighting", AlightingEnchantment::new, Enchantment.Rarity.UNCOMMON, 1, 1);
-        TELEKINESIS = registerEnchantmentIfEnabled("telekinesis", TelekinesisEnchantment::new, Enchantment.Rarity.RARE, 1, 5);
-        SKY_JUMP = registerEnchantmentIfEnabled("sky_jump", SkyJumpEnchantment::new, Enchantment.Rarity.UNCOMMON, 1, 5);
-        SKYHOOK = registerEnchantmentIfEnabled("skyhook", SkyhookEnchantment::new, Enchantment.Rarity.VERY_RARE, 1, 4);
-        REFLECTION = registerEnchantmentIfEnabled("reflection", ReflectionEnchantment::new, Enchantment.Rarity.COMMON, 1, 3);
-        SHOCKWAVE = registerEnchantmentIfEnabled("shockwave", ShockwaveEnchantment::new, Enchantment.Rarity.UNCOMMON, 1, 3);
-        COVERAGE = registerEnchantmentIfEnabled("coverage", CoverageEnchantment::new, Enchantment.Rarity.UNCOMMON, 1, 5);
-        EVERLASTING = registerEnchantmentIfEnabled("everlasting", EverlastingEnchantment::new, Enchantment.Rarity.UNCOMMON, 1, 1);
-        ZERO_GRAVITY = registerEnchantmentIfEnabled("zero_gravity", ZeroGravityEnchantment::new, Enchantment.Rarity.UNCOMMON, 1, 1);
-        DREAMLIKE = registerEnchantmentIfEnabled("dreamlike", DreamlikeEnchantment::new, Enchantment.Rarity.RARE, 1, 3);
-        GLUTTONY = registerEnchantmentIfEnabled("gluttony", GluttonyEnchantment::new, Enchantment.Rarity.VERY_RARE, 1, 3);
-        MULTI_ARROW = registerEnchantmentIfEnabled("multi_arrow", MultiArrowEnchantment::new, Enchantment.Rarity.VERY_RARE, 1, 5);
-        SCYTHING = registerEnchantmentIfEnabled("scything", ScythingEnchantment::new, Enchantment.Rarity.RARE, 1, 3);
-        EVOLVING = registerEnchantmentIfEnabled("evolving", EvolvingEnchantment::new, Enchantment.Rarity.VERY_RARE, 1, 5);
-        EXPERIENCING = registerEnchantmentIfEnabled("experiencing", ExperiencingEnchantment::new, Enchantment.Rarity.VERY_RARE, 1, 3);
-        //CRITTING = registerEnchantmentIfEnabled("critting", CritterEnchantment::new, Enchantment.Rarity.RARE, 1, 5);
-        COLOSSUS = registerEnchantmentIfEnabled("colossus", ColossusEnchantment::new, Enchantment.Rarity.VERY_RARE, 1, 3);
+        registerEnchantmentIfEnabled(LACERATION, LacerationEnchantment::new);
+        registerEnchantmentIfEnabled(SKEWERING, SkeweringEnchantment::new);
+        registerEnchantmentIfEnabled(BERSERKER, BerserkerEnchantment::new);
+        registerEnchantmentIfEnabled(UNEARTHING, UnearthingEnchantment::new);
+        registerEnchantmentIfEnabled(OVERCHARGED, OverchargeEnchantment::new);
+        registerEnchantmentIfEnabled(PHASING, PhasingEnchantment::new);
+        registerEnchantmentIfEnabled(GUILLOTINING, GuillotiningEnchantment::new);
+        registerEnchantmentIfEnabled(LONG_JUMP, LongJumpEnchantment::new);
+        registerEnchantmentIfEnabled(DEMONCTION, DemonctionEnchantment::new);
+        registerEnchantmentIfEnabled(REACHING, ReachingEnchantment::new);
+        registerEnchantmentIfEnabled(POCKETED, PocketedEnchantment::new);
+        registerEnchantmentIfEnabled(VEIN_MINER, VeinMinerEnchantment::new);
+        registerEnchantmentIfEnabled(ATTRACTION, AttractionEnchantment::new);
+        registerEnchantmentIfEnabled(METEORITY, MeteorityEnchantment::new);
+        registerEnchantmentIfEnabled(WINGSPAN, WingspanEnchantment::new);
+        registerEnchantmentIfEnabled(ALIGHTING, AlightingEnchantment::new);
+        registerEnchantmentIfEnabled(TELEKINESIS, TelekinesisEnchantment::new);
+        registerEnchantmentIfEnabled(SKY_JUMP, SkyJumpEnchantment::new);
+        registerEnchantmentIfEnabled(SKYHOOK, SkyhookEnchantment::new);
+        registerEnchantmentIfEnabled(REFLECTION, ReflectionEnchantment::new);
+        registerEnchantmentIfEnabled(SHOCKWAVE, ShockwaveEnchantment::new);
+        registerEnchantmentIfEnabled(COVERAGE, CoverageEnchantment::new);
+        registerEnchantmentIfEnabled(EVERLASTING, EverlastingEnchantment::new);
+        registerEnchantmentIfEnabled(ZERO_GRAVITY, ZeroGravityEnchantment::new);
+        registerEnchantmentIfEnabled(DREAMLIKE, DreamlikeEnchantment::new);
+        registerEnchantmentIfEnabled(GLUTTONY, GluttonyEnchantment::new);
+        registerEnchantmentIfEnabled(MULTI_ARROW, MultiArrowEnchantment::new);
+        registerEnchantmentIfEnabled(SCYTHING, ScythingEnchantment::new);
+        registerEnchantmentIfEnabled(EVOLVING, EvolvingEnchantment::new);
+        registerEnchantmentIfEnabled(EXPERIENCING, ExperiencingEnchantment::new);
+        //registerEnchantmentIfEnabled(CRITTING, CritterEnchantment::new);
+        registerEnchantmentIfEnabled(COLOSSUS, ColossusEnchantment::new);
+
+        // The enchantments which are disabled in the configuration are not loaded from the data pack
+        ResourceConditions.register(EnchantmentEnabledCondition.TYPE);
     }
 
-    public static Enchantment registerEnchantmentIfEnabled(String name, TriFunction<Enchantment.Rarity, Integer, Integer, Enchantment> constructor, Enchantment.Rarity rarity, int minLevel, int maxLevel)
+    private static RegistryKey<Enchantment> key(String name)
+    {
+        return RegistryKey.of(RegistryKeys.ENCHANTMENT, Resources.identifier(name));
+    }
+
+    private static void registerEnchantmentIfEnabled(RegistryKey<Enchantment> key, Supplier<Object> constructor)
     {
         // Registering the configs and checking if enabled
-        if(!ModConfigurations.registerEnchantmentConfig(name, rarity, minLevel, maxLevel))
-            return null;
-        // Registering the enchantment and forcing the registration of the levels
-        rarity = ModConfigurations.getEnchantmentRarity(name);
-        minLevel = ModConfigurations.getEnchantmentMinLevel(name);
-        maxLevel = ModConfigurations.getEnchantmentMaxLevel(name);
-        Enchantment enchantment = constructor.apply(rarity, minLevel, maxLevel);
-        Registry.register(Registries.ENCHANTMENT, Resources.identifier(name), enchantment);
-        return enchantment;
+        String name = key.getValue().getPath();
+        if(!ModConfigurations.registerEnchantmentConfig(name))
+            return;
+
+        // Creating the enchantment logic, which also registers all the callbacks it needs
+        Object logic = constructor.get();
+        if(logic instanceof _IEnchantmentExtensions extensions)
+            EXTENSIONS.put(key, extensions);
     }
+
+    @Nullable
+    public static _IEnchantmentExtensions getExtensions(RegistryEntry<Enchantment> enchantment)
+    {
+        return enchantment.getKey().map(EXTENSIONS::get).orElse(null);
+    }
+
+    public record EnchantmentEnabledCondition(String enchantment) implements ResourceCondition
+    {
+        public static final MapCodec<EnchantmentEnabledCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Codec.STRING.fieldOf("enchantment").forGetter(EnchantmentEnabledCondition::enchantment)
+        ).apply(instance, EnchantmentEnabledCondition::new));
+
+        public static final ResourceConditionType<EnchantmentEnabledCondition> TYPE =
+            ResourceConditionType.create(Resources.identifier("enchantment_enabled"), CODEC);
+
+        @Override
+        public ResourceConditionType<?> getType()
+        {
+            return TYPE;
+        }
+
+        @Override
+        public boolean test(@Nullable RegistryWrapper.WrapperLookup registryLookup)
+        {
+            return ModConfigurations.isEnchantmentEnabled(this.enchantment);
+        }
+    }
+
 }

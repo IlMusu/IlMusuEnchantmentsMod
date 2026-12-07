@@ -1,18 +1,26 @@
 package com.ilmusu.musuen.client.particles.eblock;
 
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.particle.ParticleType;
 
 public class BlockParticleType extends ParticleType<BlockParticleEffect>
 {
     public BlockParticleType()
     {
-        super(true, BlockParticleEffect.DESERIALIZER);
+        super(true);
     }
 
     @Override
-    public Codec<BlockParticleEffect> getCodec()
+    public MapCodec<BlockParticleEffect> getCodec()
     {
         return BlockParticleEffect.CODEC;
+    }
+
+    @Override
+    public PacketCodec<? super RegistryByteBuf, BlockParticleEffect> getPacketCodec()
+    {
+        return BlockParticleEffect.PACKET_CODEC;
     }
 }

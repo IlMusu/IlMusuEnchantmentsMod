@@ -1,40 +1,19 @@
 package com.ilmusu.musuen.enchantments;
 
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.mixins.interfaces._IEntityPersistentNbt;
-import com.ilmusu.musuen.registries.ModEnchantmentTargets;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.CropBlock;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 
-public class ScythingEnchantment extends Enchantment
+public class ScythingEnchantment
 {
     private static final String LABEL = "is_scything";
-
-    public ScythingEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, ModEnchantmentTargets.HOE, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
 
     static
     {
@@ -43,7 +22,7 @@ public class ScythingEnchantment extends Enchantment
             if(world.isClient)
                 return;
 
-            int level = EnchantmentHelper.getEquipmentLevel(ModEnchantments.SCYTHING, player);
+            int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.SCYTHING, player);
             if(level == 0)
                 return;
 
@@ -67,7 +46,7 @@ public class ScythingEnchantment extends Enchantment
                         continue;
 
                     // Damaging the stack a bit
-                    player.getMainHandStack().damage(1, player.getRandom(), (ServerPlayerEntity) player);
+                    player.getMainHandStack().damage(1, player, EquipmentSlot.MAINHAND);
                 }
 
             // Unmarking the player as using scything

@@ -1,40 +1,18 @@
 package com.ilmusu.musuen.enchantments;
 
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.callbacks.PlayerTickCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
 import com.ilmusu.musuen.registries.ModEnchantments;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.EnchantmentTarget;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class AttractionEnchantment extends Enchantment
+public class AttractionEnchantment
 {
-    public AttractionEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, EnchantmentTarget.ARMOR_CHEST, new EquipmentSlot[]{EquipmentSlot.CHEST});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
-
     static
     {
         PlayerTickCallback.AFTER.register((player ->
@@ -42,7 +20,7 @@ public class AttractionEnchantment extends Enchantment
             if(player.getWorld().isClient)
                 return;
 
-            int level = EnchantmentHelper.getEquipmentLevel(ModEnchantments.ATTRACTION, player);
+            int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.ATTRACTION, player);
             if(level <= 0)
                 return;
 

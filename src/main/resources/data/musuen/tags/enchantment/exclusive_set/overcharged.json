@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "musuen:skewering",
+      "required": false
+    },
+    "#minecraft:exclusive_set/damage",
+    "minecraft:impaling",
+    "minecraft:power"
+  ]
+}

@@ -4,7 +4,7 @@
     "frame": "task",
     "hidden": false,
     "icon": {
-      "item": "minecraft:enchanted_book"
+      "id": "minecraft:enchanted_book"
     },
     "description": {
       "translate": "advancements.musuen.demonic_enchanting.description"

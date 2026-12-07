@@ -1,73 +1,32 @@
 package com.ilmusu.musuen.enchantments;
 
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.callbacks.EntityEquipmentDropCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
 import com.ilmusu.musuen.recipes.HeadRecipe;
-import com.ilmusu.musuen.registries.ModConfigurations;
 import com.ilmusu.musuen.registries.ModCustomRecipes;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.EnchantmentTarget;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.ProfileComponent;
 import net.minecraft.registry.Registries;
-import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
-public class GuillotiningEnchantment extends Enchantment implements _IDemonicEnchantment
+public class GuillotiningEnchantment implements _IDemonicEnchantment
 {
-    public GuillotiningEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, EnchantmentTarget.WEAPON, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public Text getName(int level)
-    {
-        return _IDemonicEnchantment.super.getName(this.getTranslationKey(), level, this.getMaxLevel());
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
-
-    @Override
-    public boolean isAvailableForEnchantedBookOffer()
-    {
-        return false;
-    }
-
-    @Override
-    public boolean isAvailableForRandomSelection()
-    {
-        return !ModConfigurations.isDemonicEnchantingEnabled();
-    }
-
     static
     {
-        EntityEquipmentDropCallback.EVENT.register(((entity, source, multiplier, drops) ->
+        EntityEquipmentDropCallback.EVENT.register(((entity, source, causedByPlayer) ->
         {
             Entity killer = source.getAttacker();
             if(!(killer instanceof LivingEntity living))
                 return;
 
-            int level = EnchantmentHelper.getEquipmentLevel(ModEnchantments.GUILLOTINING, living);
+            int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.GUILLOTINING, living);
             if(level == 0)
                 return;
 
@@ -91,10 +50,7 @@ public class GuillotiningEnchantment extends Enchantment implements _IDemonicEnc
 
             // Exception for when the mob is a player
             if(entity instanceof PlayerEntity player)
-            {
-                NbtCompound nbt = headStack.getOrCreateNbt();
-                nbt.putString("SkullOwner", player.getGameProfile().getName());
-            }
+                headStack.set(DataComponentTypes.PROFILE, new ProfileComponent(player.getGameProfile()));
 
             entity.dropStack(headStack);
         }));

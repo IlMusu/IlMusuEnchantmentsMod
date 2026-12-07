@@ -186,7 +186,7 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
 
             NbtCompound compound = new NbtCompound();
             compound.putByte("slot", (byte)slot);
-            list.add(stack.writeNbt(compound));
+            list.add(stack.encode(((PlayerEntity)(Object)this).getRegistryManager(), compound));
         }
         pockets.put("items", list);
         // Writing state
@@ -207,7 +207,7 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
             {
                 NbtCompound nbtCompound = list.getCompound(i);
                 int slot = nbtCompound.getByte("slot") & 0xFF;
-                ItemStack itemStack = ItemStack.fromNbt(nbtCompound);
+                ItemStack itemStack = ItemStack.fromNbtOrEmpty(((PlayerEntity)(Object)this).getRegistryManager(), nbtCompound);
                 if (itemStack.isEmpty())
                     continue;
 

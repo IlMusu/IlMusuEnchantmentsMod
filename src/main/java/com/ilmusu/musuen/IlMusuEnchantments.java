@@ -4,26 +4,20 @@ import com.ilmusu.musuen.registries.*;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.ModInitializer;
 
-public class IlMusuEnchantments implements ModInitializer, ClientModInitializer, Runnable
+public class IlMusuEnchantments implements ModInitializer, ClientModInitializer
 {
-	@Override
-	public void run()
-	{
-		ModEnchantmentTargets.initialize();
-	}
-
 	@Override
 	public void onInitialize()
 	{
 		ModConfigurations.load();
 		ModCustomRecipes.register();
-		ModEnchantmentTargets.register();
 		ModEnchantments.register();
 		ModEntities.register();
 		ModParticles.register();
 		ModSoundEvents.register();
 		ModCriteria.register();
 		ModConfigurations.write();
+		ModMessages.registerPayloads();
 		ModMessages.ServerHandlers.register();
 	}
 

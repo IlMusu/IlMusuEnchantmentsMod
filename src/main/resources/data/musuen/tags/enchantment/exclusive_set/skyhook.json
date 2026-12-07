@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "musuen:zero_gravity",
+      "required": false
+    }
+  ]
+}

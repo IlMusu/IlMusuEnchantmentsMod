@@ -1,46 +1,28 @@
 package com.ilmusu.musuen.enchantments;
 
 import com.ilmusu.musuen.callbacks.ProjectileShotCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
+import com.ilmusu.musuen.mixins.mixin.AccessorRangedWeaponItem;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.EnchantmentTarget;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.item.ArrowItem;
 import net.minecraft.item.BowItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.stat.Stats;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
-public class MultiArrowEnchantment extends Enchantment
+import java.util.List;
+
+public class MultiArrowEnchantment
 {
-    public MultiArrowEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, EnchantmentTarget.BOW, new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
-
     static
     {
         ProjectileShotCallback.AFTER.register((shooter, projectileContainer, projectile) ->
@@ -50,7 +32,7 @@ public class MultiArrowEnchantment extends Enchantment
             if(!(shooter instanceof PlayerEntity player))
                 return;
 
-            int level = EnchantmentHelper.getLevel(ModEnchantments.MULTI_ARROW, projectileContainer);
+            int level = ModEnchantmentHelper.getLevel(ModEnchantments.MULTI_ARROW, projectileContainer);
             if(level == 0)
                 return;
 
@@ -79,48 +61,33 @@ public class MultiArrowEnchantment extends Enchantment
             return;
 
         // The pull must be enough
-        int maxUseTime = bow.getItem().getMaxUseTime(bow);
-        float pull = BowItem.getPullProgress((int)BowItem.getPullProgress(maxUseTime) - remainingUseTicks);
+        int maxUseTime = bow.getMaxUseTime(player);
+        float pull = BowItem.getPullProgress(maxUseTime - remainingUseTicks);
         if(pull < 0.1)
             return;
 
-        int infinity = EnchantmentHelper.getLevel(Enchantments.INFINITY, bow);
-
-        if (!world.isClient)
+        if (world instanceof ServerWorld)
         {
-            ArrowItem arrowItem = (ArrowItem)(arrows.getItem() instanceof ArrowItem ? arrows.getItem() : Items.ARROW);
-            PersistentProjectileEntity projectile = arrowItem.createArrow(world, arrows, player);
+            // Consuming the projectile from the inventory as the bow does (considering infinity and creative mode)
+            List<ItemStack> projectiles = AccessorRangedWeaponItem.loadAccess(bow, arrows, player);
+            if(projectiles.isEmpty())
+                return;
+
+            // The enchantments of the bow are applied by the projectile itself
+            ItemStack projectileStack = projectiles.getFirst();
+            ArrowItem arrowItem = projectileStack.getItem() instanceof ArrowItem item ? item : (ArrowItem)Items.ARROW;
+            PersistentProjectileEntity projectile = arrowItem.createArrow(world, projectileStack, player, bow);
             projectile.setPosition(projectile.getPos().add(offset));
             projectile.setVelocity(player, player.getPitch(), player.getYaw(), 0.0f, pull * 3.0f, 1.0f);
             if (pull == 1.0f)
                 projectile.setCritical(true);
 
-            int power = EnchantmentHelper.getLevel(Enchantments.POWER, bow);
-            if (power > 0)
-                projectile.setDamage(projectile.getDamage() + (double)power * 0.5 + 0.5);
-
-            int punch = EnchantmentHelper.getLevel(Enchantments.PUNCH, bow);
-            if (punch > 0)
-                projectile.setPunch(punch);
-
-            int flame = EnchantmentHelper.getLevel(Enchantments.FLAME, bow);
-            if (flame > 0)
-                projectile.setOnFireFor(100);
-
-            bow.damage(1, player, p -> p.sendToolBreakStatus(p.getActiveHand()));
-
-            boolean isTypeNonGrabbable = arrows.isOf(Items.SPECTRAL_ARROW) || arrows.isOf(Items.TIPPED_ARROW);
-            if (infinity > 0 || player.getAbilities().creativeMode && isTypeNonGrabbable)
-                projectile.pickupType = PersistentProjectileEntity.PickupPermission.CREATIVE_ONLY;
-
+            bow.damage(1, player, LivingEntity.getSlotForHand(player.getActiveHand()));
             world.spawnEntity(projectile);
         }
 
         float pitch = 1.0f / (world.getRandom().nextFloat() * 0.4f + 1.2f) + pull * 0.5f;
         world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_ARROW_SHOOT, SoundCategory.PLAYERS, 1.0f, pitch);
-
-        if (infinity == 0 && !player.getAbilities().creativeMode)
-            arrows.decrement(1);
 
         player.incrementStat(Stats.USED.getOrCreateStat(bow.getItem()));
     }

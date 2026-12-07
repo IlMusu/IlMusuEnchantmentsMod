@@ -1,16 +1,12 @@
 package com.ilmusu.musuen.enchantments;
 
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.callbacks.PlayerItemUseCallback;
 import com.ilmusu.musuen.entities.ColossusEntity;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.registries.ModEntities;
 import com.ilmusu.musuen.utils.raycasting.ModRaycast;
 import net.minecraft.block.BlockState;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.EnchantmentTarget;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -22,26 +18,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
-public class ColossusEnchantment extends Enchantment
+public class ColossusEnchantment
 {
-    public ColossusEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, EnchantmentTarget.WEAPON, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
-
     protected static boolean filterTargets(PlayerEntity caster, Object target)
     {
         if(target instanceof BlockState)
@@ -55,7 +33,7 @@ public class ColossusEnchantment extends Enchantment
             if(player.getWorld().isClient || stack == null)
                 return;
 
-            int level = EnchantmentHelper.getLevel(ModEnchantments.COLOSSUS, stack);
+            int level = ModEnchantmentHelper.getLevel(ModEnchantments.COLOSSUS, stack);
             if(level == 0)
                 return;
 

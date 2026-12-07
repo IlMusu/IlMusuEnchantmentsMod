@@ -90,5 +90,14 @@
   "advancements.musuen.demonic_enchanting.title": "与恶魔交易",
   "advancements.musuen.demonic_enchanting.description": "通过附魔台获得一种恶魔附魔",
 
-  "attribute.name.generic.musuen.break_speed": "破坏速度"
+  "attribute.name.generic.musuen.break_speed": "破坏速度",
+
+  "tag.item.musuen.enchantable.arrow_shooter": "可附魔射箭武器",
+  "tag.item.musuen.enchantable.chargeable": "可附魔蓄力武器",
+  "tag.item.musuen.enchantable.elytra": "可附魔鞘翅",
+  "tag.item.musuen.enchantable.hoe": "可附魔锄",
+  "tag.item.musuen.enchantable.reacher": "可附魔触及工具",
+  "tag.item.musuen.enchantable.shield": "可附魔盾牌",
+  "tag.item.musuen.enchantable.tool": "可附魔工具",
+  "tag.item.musuen.enchantable.vein_miner": "可附魔连锁挖掘工具"
 }

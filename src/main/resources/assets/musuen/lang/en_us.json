@@ -90,5 +90,14 @@
   "advancements.musuen.demonic_enchanting.title": "Deals with demons",
   "advancements.musuen.demonic_enchanting.description": "Obtain a demonic enchantment through the Enchanting Table",
 
-  "attribute.name.generic.musuen.break_speed": "Break Speed"
+  "attribute.name.generic.musuen.break_speed": "Break Speed",
+
+  "tag.item.musuen.enchantable.arrow_shooter": "Arrow Shooter Enchantable",
+  "tag.item.musuen.enchantable.chargeable": "Chargeable Enchantable",
+  "tag.item.musuen.enchantable.elytra": "Elytra Enchantable",
+  "tag.item.musuen.enchantable.hoe": "Hoe Enchantable",
+  "tag.item.musuen.enchantable.reacher": "Reacher Enchantable",
+  "tag.item.musuen.enchantable.shield": "Shield Enchantable",
+  "tag.item.musuen.enchantable.tool": "Tool Enchantable",
+  "tag.item.musuen.enchantable.vein_miner": "Vein Miner Enchantable"
 }

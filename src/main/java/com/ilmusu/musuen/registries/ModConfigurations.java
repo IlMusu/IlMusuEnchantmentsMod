@@ -3,23 +3,24 @@ package com.ilmusu.musuen.registries;
 import com.ilmusu.musuen.Configuration;
 import com.ilmusu.musuen.Resources;
 import net.minecraft.block.BlockState;
-import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.*;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class ModConfigurations
 {
     public static class EnchantmentsConfig
     {
         public static final String ENABLED = "enabled";
-        public static final String RARITY = "rarity";
-        public static final String MIN_LEVEL = "min_level";
-        public static final String MAX_LEVEL = "max_level";
+        // These configurations were removed because they are defined by the data pack files of the enchantments
+        public static final String OBSOLETE_RARITY = "rarity";
+        public static final String OBSOLETE_MIN_LEVEL = "min_level";
+        public static final String OBSOLETE_MAX_LEVEL = "max_level";
     }
 
     public static class ModConfig
@@ -32,18 +33,22 @@ public class ModConfigurations
         public static final String VEIN_MINING_ENABLED_WHILE_NOT_SNEAKING = "vein_mining_enabled_while_not_sneaking";
         public static final String VEIN_MINING_HAS_WHITE_LIST = "vein_mining_has_white_list";
         public static final String VEIN_MINING_WHITE_LIST = "vein_mining_white_list";
-        public static final String VEIN_MINING_TOOLS = "vein_mining_tools";
+        // This configuration was removed because it can be changed with data packs
+        public static final String OBSOLETE_VEIN_MINING_TOOLS = "vein_mining_tools";
         public static final String GLUTTONY_EFFICIENCY = "gluttony_efficiency";
     }
 
     public static final Configuration MOD = new Configuration(Resources.MOD_ID, "mod");
     public static final Configuration ENCHANTMENTS = new Configuration(Resources.MOD_ID, "enchantments");
+    private static final Set<String> REGISTERED_ENCHANTMENTS = new HashSet<>();
 
 
     public static void load()
     {
         // Loading the existing mod configuration
         MOD.load();
+        // Warning about the configurations that are now handled through data packs
+        warnObsoleteConfig(MOD, ModConfig.OBSOLETE_VEIN_MINING_TOOLS, "use a data pack to change the item tag \"musuen:enchantable/vein_miner\"");
         // Creating the configuration for the mod
         MOD.setConfigIfAbsent(
             ModConfig.DEMONIC_ENCHANTING_ENABLED, true, """
@@ -54,7 +59,7 @@ public class ModConfigurations
             Boolean::parseBoolean);
         MOD.setConfigIfAbsent(
             ModConfig.DEMONIC_ENCHANTING_BLOCKS,
-            List.of(new Identifier("minecraft:wither_skeleton_skull"), new Identifier("minecraft:wither_skeleton_wall_skull")), """
+            List.of(Identifier.of("minecraft:wither_skeleton_skull"), Identifier.of("minecraft:wither_skeleton_wall_skull")), """
             # These are the blocks that must be placed around the enchanting table to enable the demonic enchanting.
             # The blocks must be written inside the square brackets, separated by commas: the blocks ids can be
             # found in game using the F3+H "Advanced Tooltips". Remember to include both the floor and wall variants.
@@ -102,13 +107,6 @@ public class ModConfigurations
             ModConfigurations::listOfIdentifiersToString,
             ModConfigurations::stringToListOfIdentifiers);
         MOD.setConfigIfAbsent(
-            ModConfig.VEIN_MINING_TOOLS, List.of("pickaxe", "axe", "shovel", "hoe"), """
-            # This is the white list of tools that can be enchanted with the vein mining enchantment. The tools must
-            # be written inside the square brackets, separated by commas.
-            # An example is the following: [pickaxe, axe, shovel, hoe]""",
-            ModConfigurations::listOfStringsToString,
-            ModConfigurations::stringToListOfStrings);
-        MOD.setConfigIfAbsent(
             ModConfig.GLUTTONY_EFFICIENCY, 0.8F, """
             # The gluttony enchantment eats food only when the missing hunger is at least this fraction of the
             # hunger restored by the food, to avoid wasting too much food. Making this value smaller makes the
@@ -121,18 +119,18 @@ public class ModConfigurations
         ENCHANTMENTS.load();
     }
 
-    public static boolean registerEnchantmentConfig(String name, Enchantment.Rarity rarity, int minLevel, int maxLevel)
+    public static boolean registerEnchantmentConfig(String name)
     {
-        // Creating the keys in any case
+        // Warning about the configurations that are now handled through data packs
+        String dataPack = "the enchantment is now defined by the data pack file \"data/musuen/enchantment/"+name+".json\"";
+        for(String obsolete : List.of(EnchantmentsConfig.OBSOLETE_RARITY, EnchantmentsConfig.OBSOLETE_MIN_LEVEL, EnchantmentsConfig.OBSOLETE_MAX_LEVEL))
+            warnObsoleteConfig(ENCHANTMENTS, getEnchantmentConfigKey(name, obsolete), dataPack);
+
+        // Creating the key in any case
+        // Everything else (weight, anvil cost, levels, supported items) is defined by the data pack file of the enchantment
         String enabledKey = getEnchantmentConfigKey(name, EnchantmentsConfig.ENABLED);
-        String rarityKey = getEnchantmentConfigKey(name, EnchantmentsConfig.RARITY);
-        String minLevelKey = getEnchantmentConfigKey(name, EnchantmentsConfig.MIN_LEVEL);
-        String maxLevelKey = getEnchantmentConfigKey(name, EnchantmentsConfig.MAX_LEVEL);
         ENCHANTMENTS.setConfigIfAbsent(enabledKey, true, Object::toString, Boolean::parseBoolean);
-        ENCHANTMENTS.setConfigIfAbsent(rarityKey, rarity, Object::toString, Enchantment.Rarity::valueOf);
-        ENCHANTMENTS.setConfigIfAbsent(minLevelKey, minLevel, Object::toString, Integer::parseInt);
-        ENCHANTMENTS.setConfigIfAbsent(maxLevelKey, maxLevel, Object::toString, Integer::parseInt);
-        ENCHANTMENTS.createConfigGroup(enabledKey, List.of(rarityKey, minLevelKey, maxLevelKey));
+        REGISTERED_ENCHANTMENTS.add(name);
         // Check if the enchantment is enabled
         return isEnchantmentEnabled(name);
     }
@@ -194,19 +192,11 @@ public class ModConfigurations
         return whiteList.contains(Registries.BLOCK.getId(state.getBlock()));
     }
 
-    @SuppressWarnings("unchecked")
-    public static boolean canToolVeinMine(Item item)
+    private static void warnObsoleteConfig(Configuration configuration, String key, String reason)
     {
-        List<String> tools = (List<String>) MOD.getConfigValue(ModConfig.VEIN_MINING_TOOLS, null);
-        if(item instanceof PickaxeItem)
-            return tools.contains("pickaxe");
-        if(item instanceof AxeItem)
-            return tools.contains("axe");
-        if(item instanceof ShovelItem)
-            return tools.contains("shovel");
-        if(item instanceof HoeItem)
-            return tools.contains("hoe");
-        return false;
+        // The configuration is kept in the file so that the user does not lose its value
+        if(configuration.hasConfig(key))
+            Resources.LOGGER.warn("The configuration \""+key+"\" is not used anymore and has no effect: "+reason);
     }
 
     private static String getEnchantmentConfigKey(String enchantment, String config)
@@ -214,28 +204,17 @@ public class ModConfigurations
         return enchantment+"."+config.toLowerCase();
     }
 
-    private static boolean isEnchantmentEnabled(String enchantment)
+    public static boolean hasEnchantmentConfig(String enchantment)
     {
+        return REGISTERED_ENCHANTMENTS.contains(enchantment);
+    }
+
+    public static boolean isEnchantmentEnabled(String enchantment)
+    {
+        if(!hasEnchantmentConfig(enchantment))
+            return false;
         String enabledKey = getEnchantmentConfigKey(enchantment, EnchantmentsConfig.ENABLED);
         return (boolean) ENCHANTMENTS.getConfigValue(enabledKey, Boolean::parseBoolean);
-    }
-
-    public static int getEnchantmentMinLevel(String enchantment)
-    {
-        String key = getEnchantmentConfigKey(enchantment, EnchantmentsConfig.MIN_LEVEL);
-        return (int) ENCHANTMENTS.getConfigValue(key, Integer::parseInt);
-    }
-
-    public static int getEnchantmentMaxLevel(String enchantment)
-    {
-        String key = getEnchantmentConfigKey(enchantment, EnchantmentsConfig.MAX_LEVEL);
-        return (int) ENCHANTMENTS.getConfigValue(key, Integer::parseInt);
-    }
-
-    public static Enchantment.Rarity getEnchantmentRarity(String enchantment)
-    {
-        String key = getEnchantmentConfigKey(enchantment, EnchantmentsConfig.RARITY);
-        return (Enchantment.Rarity) ENCHANTMENTS.getConfigValue(key, null);
     }
 
     @SuppressWarnings("unchecked")
@@ -251,19 +230,6 @@ public class ModConfigurations
         string = string.trim();
         string = string.substring(1, string.length()-1);
         List<String> list = List.of(string.split(","));
-        return list.stream().map((str) -> new Identifier(str.strip())).toList();
-    }
-
-    protected static String listOfStringsToString(Object strings)
-    {
-        return strings.toString();
-    }
-
-    protected static List<String> stringToListOfStrings(String string)
-    {
-        string = string.trim();
-        string = string.substring(1, string.length()-1);
-        List<String> list = List.of(string.split(","));
-        return list.stream().map(String::strip).toList();
+        return list.stream().map((str) -> Identifier.of(str.strip())).toList();
     }
 }

@@ -2,47 +2,22 @@ package com.ilmusu.musuen.enchantments;
 
 import com.ilmusu.musuen.callbacks.LivingEntityDamageCallback;
 import com.ilmusu.musuen.callbacks.PlayerHurtTiltCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.registries.ModConfigurations;
 import com.ilmusu.musuen.registries.ModDamageTypeTags;
 import com.ilmusu.musuen.registries.ModDamageTypes;
 import com.ilmusu.musuen.registries.ModEnchantments;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.EnchantmentTarget;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.registry.Registries;
 import net.minecraft.util.Pair;
 import org.apache.commons.lang3.mutable.MutableFloat;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
-public class DemonctionEnchantment extends Enchantment
+public class DemonctionEnchantment
 {
-    public DemonctionEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, EnchantmentTarget.ARMOR, new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
-
     @SuppressWarnings("unused")
-    public float getDemonicProtectionAmount(int level, DamageSource source)
+    public static float getDemonicProtectionAmount(int level, DamageSource source)
     {
         return level * 0.2F;
     }
@@ -61,20 +36,12 @@ public class DemonctionEnchantment extends Enchantment
             if (stack.isEmpty())
                 continue;
 
-            NbtList nbtList = stack.getEnchantments();
-            for(int i = 0; i < nbtList.size(); ++i)
-            {
-                NbtCompound compound = nbtList.getCompound(i);
-                Registries.ENCHANTMENT.getOrEmpty(EnchantmentHelper.getIdFromNbt(compound))
-                    .ifPresent(enchantment -> {
-                        if(enchantment instanceof DemonctionEnchantment demonction)
-                        {
-                            int level = EnchantmentHelper.getLevelFromNbt(compound);
-                            maxLevel.set(Math.max(maxLevel.get(), level));
-                            totalDemonction.add(demonction.getDemonicProtectionAmount(level, source));
-                        }
-                    });
-            }
+            int level = ModEnchantmentHelper.getLevel(ModEnchantments.DEMONCTION, stack);
+            if(level <= 0)
+                continue;
+
+            maxLevel.set(Math.max(maxLevel.get(), level));
+            totalDemonction.add(getDemonicProtectionAmount(level, source));
         }
 
         return new Pair<>(totalDemonction.floatValue(), maxLevel.get());
@@ -109,7 +76,7 @@ public class DemonctionEnchantment extends Enchantment
                 return 1.0F;
 
             float defaultDumper = ModConfigurations.getDemonicDamageDefaultCameraDumping();
-            int level = EnchantmentHelper.getEquipmentLevel(ModEnchantments.DEMONCTION, player);
+            int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.DEMONCTION, player);
             if(level == 0)
                 return defaultDumper;
 

@@ -1,0 +1,101 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "musuen:long_jump",
+      "required": false
+    },
+    {
+      "id": "musuen:demonction",
+      "required": false
+    },
+    {
+      "id": "musuen:reaching",
+      "required": false
+    },
+    {
+      "id": "musuen:pocketed",
+      "required": false
+    },
+    {
+      "id": "musuen:vein_miner",
+      "required": false
+    },
+    {
+      "id": "musuen:attraction",
+      "required": false
+    },
+    {
+      "id": "musuen:meteority",
+      "required": false
+    },
+    {
+      "id": "musuen:wingspan",
+      "required": false
+    },
+    {
+      "id": "musuen:alighting",
+      "required": false
+    },
+    {
+      "id": "musuen:telekinesis",
+      "required": false
+    },
+    {
+      "id": "musuen:sky_jump",
+      "required": false
+    },
+    {
+      "id": "musuen:skyhook",
+      "required": false
+    },
+    {
+      "id": "musuen:reflection",
+      "required": false
+    },
+    {
+      "id": "musuen:shockwave",
+      "required": false
+    },
+    {
+      "id": "musuen:coverage",
+      "required": false
+    },
+    {
+      "id": "musuen:everlasting",
+      "required": false
+    },
+    {
+      "id": "musuen:zero_gravity",
+      "required": false
+    },
+    {
+      "id": "musuen:dreamlike",
+      "required": false
+    },
+    {
+      "id": "musuen:gluttony",
+      "required": false
+    },
+    {
+      "id": "musuen:multi_arrow",
+      "required": false
+    },
+    {
+      "id": "musuen:scything",
+      "required": false
+    },
+    {
+      "id": "musuen:evolving",
+      "required": false
+    },
+    {
+      "id": "musuen:experiencing",
+      "required": false
+    },
+    {
+      "id": "musuen:colossus",
+      "required": false
+    }
+  ]
+}

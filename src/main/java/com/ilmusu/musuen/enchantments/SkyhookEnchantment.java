@@ -1,9 +1,9 @@
 package com.ilmusu.musuen.enchantments;
 
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.callbacks.EntityRendererCallback;
 import com.ilmusu.musuen.callbacks.ProjectileShotCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
 import com.ilmusu.musuen.mixins.interfaces._IEntityPersistentNbt;
 import com.ilmusu.musuen.mixins.interfaces._IPlayerTickers;
 import com.ilmusu.musuen.mixins.mixin.AccessorPersistentProjectileEntity;
@@ -17,11 +17,7 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.EnchantmentTarget;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -32,35 +28,10 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.LightType;
 import org.joml.Matrix4f;
 
-public class SkyhookEnchantment extends Enchantment
+public class SkyhookEnchantment
 {
     public static final String SKYHOOK_HOLDER = Resources.MOD_ID+".skyhook_holder";
     public static final String SKYHOOK_PROJECTILE = Resources.MOD_ID+".skyhook_projectile";
-
-    public SkyhookEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, EnchantmentTarget.CROSSBOW, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
-
-    @Override
-    protected boolean canAccept(Enchantment other)
-    {
-        return !(other instanceof ZeroGravityEnchantment) &&
-               super.canAccept(other);
-    }
 
     static
     {
@@ -69,7 +40,7 @@ public class SkyhookEnchantment extends Enchantment
             if(!(shooter instanceof PlayerEntity player) || shooter.getWorld().isClient)
                 return;
 
-            int level = EnchantmentHelper.getEquipmentLevel(ModEnchantments.SKYHOOK, shooter);
+            int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.SKYHOOK, shooter);
             int slot = ModUtils.findInInventory(player, Items.LEAD);
             if(level == 0 || (slot == -1))
                 return;
@@ -174,8 +145,8 @@ public class SkyhookEnchantment extends Enchantment
             float u = f * m;
             float v = g > 0.0f ? g * m * m : g - g * (1.0f - m) * (1.0f - m);
             float w = h * m;
-            vertexConsumer.vertex(positionMatrix, u - k, v + j, w + l).color(r, s, t, 1.0f).light(p).next();
-            vertexConsumer.vertex(positionMatrix, u + k, v + i - j, w - l).color(r, s, t, 1.0f).light(p).next();
+            vertexConsumer.vertex(positionMatrix, u - k, v + j, w + l).color(r, s, t, 1.0f).light(p);
+            vertexConsumer.vertex(positionMatrix, u + k, v + i - j, w - l).color(r, s, t, 1.0f).light(p);
         }
     }
 }

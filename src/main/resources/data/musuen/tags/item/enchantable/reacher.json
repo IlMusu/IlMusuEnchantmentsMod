@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:enchantable/mining_loot",
+    "#minecraft:enchantable/sword",
+    "#minecraft:enchantable/trident"
+  ]
+}

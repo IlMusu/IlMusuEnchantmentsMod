@@ -1,5 +1,5 @@
 plugins {
-	id 'fabric-loom' version '1.5-SNAPSHOT'
+	id 'fabric-loom' version '1.11.8'
 	id 'maven-publish'
 }
 
@@ -18,24 +18,6 @@ repositories {
 	// for more information about repositories.
 
 	maven {
-		url 'https://jitpack.io'
-		content {
-			// Library mod For fabric ASM
-			includeGroup "com.github.Chocohead"
-			// Library mod for the player reach distance (fork for 1.20+)
-			includeGroup "com.github.IlMusu"
-		}
-	}
-
-	maven {
-		// Library mod for the player reach distance (original, before 1.20)
-		url "https://maven.jamieswhiteshirt.com/libs-release"
-		content {
-			includeGroup "com.jamieswhiteshirt"
-		}
-	}
-
-	maven {
 		// Trinkets (optional compatibility)
 		url "https://maven.terraformersmc.com/releases"
 		content {
@@ -47,7 +29,7 @@ repositories {
 		// Cardinal Components API (required by Trinkets)
 		url "https://maven.ladysnake.org/releases"
 		content {
-			includeGroup "dev.onyxstudios.cardinal-components-api"
+			includeGroup "org.ladysnake.cardinal-components-api"
 		}
 	}
 }
@@ -61,16 +43,10 @@ dependencies {
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-	// Library mod for Fabric ASM
-	include modImplementation("com.github.Chocohead:Fabric-ASM:${project.fabric_asm_version}")
-
-	// Library mod for the player reach distance
-	include modImplementation("${project.reach_ea_group}:reach-entity-attributes:${project.reach_ea_version}")
-
 	// Optional compatibility with Trinkets (enchanted elytra equipped in a trinket slot)
 	modCompileOnly("dev.emi:trinkets:${project.trinkets_version}") { transitive = false }
-	modCompileOnly("dev.onyxstudios.cardinal-components-api:cardinal-components-base:${project.cca_version}") { transitive = false }
-	modCompileOnly("dev.onyxstudios.cardinal-components-api:cardinal-components-entity:${project.cca_version}") { transitive = false }
+	modCompileOnly("org.ladysnake.cardinal-components-api:cardinal-components-base:${project.cca_version}") { transitive = false }
+	modCompileOnly("org.ladysnake.cardinal-components-api:cardinal-components-entity:${project.cca_version}") { transitive = false }
 }
 
 processResources {
@@ -82,8 +58,8 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	// Minecraft 1.18 (1.18-pre2) upwards uses Java 17.
-	it.options.release = 17
+	// Minecraft 1.20.5 upwards uses Java 21.
+	it.options.release = 21
 }
 
 java {
@@ -92,8 +68,8 @@ java {
 	// If you remove this line, sources will not be generated.
 	withSourcesJar()
 	
-	sourceCompatibility = JavaVersion.VERSION_17
-	targetCompatibility = JavaVersion.VERSION_17
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
 }
 
 jar {

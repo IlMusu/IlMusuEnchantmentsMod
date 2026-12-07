@@ -5,7 +5,9 @@ import com.ilmusu.musuen.mixins.interfaces._IPacketAdditionalData;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.server.network.EntityTrackerEntry;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -26,23 +28,31 @@ public abstract class EntityAdditionalSpawnDataMixin
             return this.data;
         }
 
-        @Inject(method = "<init>(Lnet/minecraft/entity/Entity;I)V", at = @At("TAIL"))
-        private void createAdditionalDataOnPacketCreation(Entity entity, int entityData, CallbackInfo ci)
+        @Inject(method = "<init>(Lnet/minecraft/entity/Entity;Lnet/minecraft/server/network/EntityTrackerEntry;I)V", at = @At("TAIL"))
+        private void createAdditionalDataOnPacketCreation(Entity entity, EntityTrackerEntry entry, int entityData, CallbackInfo ci)
+        {
+            if (entity instanceof _IAdditionalSpawnData spawnData)
+                this.data = spawnData.writeSpawnData(new NbtCompound());
+        }
+
+        @Inject(method = "<init>(Lnet/minecraft/entity/Entity;ILnet/minecraft/util/math/BlockPos;)V", at = @At("TAIL"))
+        private void createAdditionalDataOnPacketCreation(Entity entity, int entityData, BlockPos pos, CallbackInfo ci)
         {
             if (entity instanceof _IAdditionalSpawnData spawnData)
                 this.data = spawnData.writeSpawnData(new NbtCompound());
         }
 
         @Inject(method = "write", at = @At("TAIL"))
-        public void writeAdditionalDataIntoBuffer(PacketByteBuf buf, CallbackInfo ci)
+        public void writeAdditionalDataIntoBuffer(RegistryByteBuf buf, CallbackInfo ci)
         {
             buf.writeNbt(this.data);
         }
 
-        @Inject(method = "<init>(Lnet/minecraft/network/PacketByteBuf;)V", at = @At("TAIL"))
-        public void readAdditionalDataFromBuffer(PacketByteBuf buf, CallbackInfo ci)
+        @Inject(method = "<init>(Lnet/minecraft/network/RegistryByteBuf;)V", at = @At("TAIL"))
+        public void readAdditionalDataFromBuffer(RegistryByteBuf buf, CallbackInfo ci)
         {
-            this.data = buf.readNbt();
+            NbtCompound nbt = buf.readNbt();
+            this.data = nbt == null ? new NbtCompound() : nbt;
         }
     }
 

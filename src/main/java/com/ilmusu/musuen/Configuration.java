@@ -222,6 +222,12 @@ public class Configuration
         return null;
     }
 
+    public boolean hasConfig(String key)
+    {
+        // Returns whether the configuration is present (for example because it was read from the file)
+        return this.configuration.containsKey(key.trim());
+    }
+
     public void createConfigGroup(String mainKey, List<String> subKeys)
     {
         // The name and the value are trimmed just to be sure

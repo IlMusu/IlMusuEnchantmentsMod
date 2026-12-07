@@ -1,16 +1,13 @@
 package com.ilmusu.musuen.enchantments;
 
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.client.particles.eblock.BlockParticleEffect;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
 import com.ilmusu.musuen.mixins.interfaces._IPlayerTickers;
 import com.ilmusu.musuen.networking.messages.ShockwaveEffectMessage;
 import com.ilmusu.musuen.networking.messages.SwingHandMessage;
-import com.ilmusu.musuen.registries.ModEnchantmentTargets;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
 import net.minecraft.block.BlockState;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -19,7 +16,6 @@ import net.minecraft.item.ShieldItem;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -29,26 +25,8 @@ import net.minecraft.world.World;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
-public class ShockwaveEnchantment extends Enchantment implements _IEnchantmentExtensions
+public class ShockwaveEnchantment implements _IEnchantmentExtensions
 {
-    public ShockwaveEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, ModEnchantmentTargets.SHIELD, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
-
     public static void damageEntitiesWithShockwave(PlayerEntity user, Vec3d pos, Vec3d direction, Vec3d perpendicular, float size, float damage)
     {
         Vec3d sideVec = perpendicular.multiply(size);
@@ -74,7 +52,7 @@ public class ShockwaveEnchantment extends Enchantment implements _IEnchantmentEx
         if(player.getItemCooldownManager().isCoolingDown(stack.getItem()))
             return;
 
-        int level = EnchantmentHelper.getEquipmentLevel(ModEnchantments.SHOCKWAVE, player);
+        int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.SHOCKWAVE, player);
         if(level == 0)
             return;
 
@@ -114,7 +92,7 @@ public class ShockwaveEnchantment extends Enchantment implements _IEnchantmentEx
             }));
 
         // Damaging the shield
-        stack.damage(5, player, e -> e.sendToolBreakStatus(Hand.MAIN_HAND));
+        stack.damage(5, player, EquipmentSlot.MAINHAND);
         // Disabling the shield for some time
         player.getItemCooldownManager().set(stack.getItem(), 20);
     }

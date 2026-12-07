@@ -53,14 +53,14 @@ public class ModCustomRecipes
                         JsonObject json = gson.fromJson(reader, JsonObject.class);
 
                         // Obtaining the identifier of the mob
-                        Identifier mobIdentifier = new Identifier(json.get("mob").getAsString());
+                        Identifier mobIdentifier = Identifier.of(json.get("mob").getAsString());
                         // Getting or creating a new identifier
                         HeadRecipe mobHeadRecipe = getOrCreateHeadRecipe(mobIdentifier);
                         // Obtaining the list of heads
 
                         JsonArray array = json.get("head_items").getAsJsonArray();
                         for(JsonElement element : array)
-                            mobHeadRecipe.addHead(new Identifier(element.getAsString()));
+                            mobHeadRecipe.addHead(Identifier.of(element.getAsString()));
                     }
                     catch (IOException e)
                     {

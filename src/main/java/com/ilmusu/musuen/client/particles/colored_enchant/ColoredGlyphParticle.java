@@ -7,7 +7,7 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.Vec3d;
 
 @Environment(EnvType.CLIENT)
-public class ColoredGlyphParticle extends EnchantGlyphParticle
+public class ColoredGlyphParticle extends ConnectionParticle
 {
 	protected ColoredGlyphParticle(ClientWorld level, Vec3d pos, Vec3d vel, ColoredGlyphParticleEffect options, SpriteProvider sprite)
 	{

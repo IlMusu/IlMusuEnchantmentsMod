@@ -3,22 +3,19 @@ package com.ilmusu.musuen.enchantments;
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.callbacks.LivingEntityDamageCallback;
 import com.ilmusu.musuen.callbacks.ProjectileShotCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
-import com.ilmusu.musuen.registries.ModEnchantmentTargets;
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.registries.ModEnchantments;
+import com.ilmusu.musuen.utils.ModUtils;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
-import net.minecraft.enchantment.*;
-import net.minecraft.entity.EntityGroup;
-import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.item.BowItem;
 import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.MiningToolItem;
-import net.minecraft.nbt.NbtCompound;
 
-public class EvolvingEnchantment extends Enchantment implements _IEnchantmentExtensions
+public class EvolvingEnchantment implements _IEnchantmentExtensions
 {
     private static final String EVOLVING_TAG = Resources.MOD_ID+"."+"evolving_level";
 
@@ -27,43 +24,10 @@ public class EvolvingEnchantment extends Enchantment implements _IEnchantmentExt
     // The multipliers for computing the actual additional speed value
     private static final float SPEED_MULTIPLIER = 1.0F;
 
-    public EvolvingEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, ModEnchantmentTargets.TOOL, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
     @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
-
-    @Override
-    protected boolean canAccept(Enchantment other)
-    {
-        return !(other instanceof OverchargeEnchantment) &&
-               !(other instanceof SkeweringEnchantment) &&
-               !(other instanceof DamageEnchantment) &&
-               !(other instanceof ImpalingEnchantment) &&
-               !(other instanceof PowerEnchantment) &&
-               !(other instanceof EfficiencyEnchantment) &&
-               !(other instanceof VeinMinerEnchantment) &&
-               !(other instanceof UnearthingEnchantment) &&
-                super.canAccept(other);
-    }
-
-    @Override
-    public float getAdditionalAttackDamage(ItemStack stack, int level, EntityGroup group)
+    public float getAdditionalAttackDamage(ItemStack stack, int level, Entity target)
     {
         return getEvolvingAttackDamage(stack);
-
     }
 
     protected static float getMaxEvolvingAmount(int level)
@@ -75,7 +39,7 @@ public class EvolvingEnchantment extends Enchantment implements _IEnchantmentExt
     {
         if(stack.getItem() instanceof MiningToolItem)
             return 0.0F;
-        return stack.getOrCreateNbt().getFloat(EVOLVING_TAG) * ATTACK_MULTIPLIER;
+        return ModUtils.getCustomFloat(stack, EVOLVING_TAG) * ATTACK_MULTIPLIER;
     }
 
     @Override
@@ -88,7 +52,7 @@ public class EvolvingEnchantment extends Enchantment implements _IEnchantmentExt
     {
         if(!(stack.getItem() instanceof MiningToolItem))
             return 0.0F;
-        return stack.getOrCreateNbt().getFloat(EVOLVING_TAG) * SPEED_MULTIPLIER;
+        return ModUtils.getCustomFloat(stack, EVOLVING_TAG) * SPEED_MULTIPLIER;
     }
 
     static
@@ -103,19 +67,19 @@ public class EvolvingEnchantment extends Enchantment implements _IEnchantmentExt
             if(stack.getItem() instanceof MiningToolItem)
                 return 0.0F;
 
-            int level = EnchantmentHelper.getLevel(ModEnchantments.EVOLVING, stack);
+            int level = ModEnchantmentHelper.getLevel(ModEnchantments.EVOLVING, stack);
             if(level == 0)
             {
                 // Removing the tag just in case the enchantment was removed
-                stack.removeSubNbt(EVOLVING_TAG);
+                ModUtils.removeCustomNbt(stack, EVOLVING_TAG);
                 return 0.0F;
             }
 
             // Leveling the damage on the amount of damage
-            NbtCompound nbt = stack.getOrCreateNbt();
-            float evolvingAmount = nbt.getFloat(EVOLVING_TAG);
+            float evolvingAmount = ModUtils.getCustomFloat(stack, EVOLVING_TAG);
             evolvingAmount += damage * 0.000005F * level;
-            nbt.putFloat(EVOLVING_TAG, Math.min(evolvingAmount, getMaxEvolvingAmount(level)));
+            float newEvolvingAmount = Math.min(evolvingAmount, getMaxEvolvingAmount(level));
+            ModUtils.updateCustomNbt(stack, nbt -> nbt.putFloat(EVOLVING_TAG, newEvolvingAmount));
             return 0.0F;
         }));
 
@@ -123,22 +87,21 @@ public class EvolvingEnchantment extends Enchantment implements _IEnchantmentExt
         {
             // Check the stack, should be a mining and suited for the state
             ItemStack stack = player.getMainHandStack();
-            if(!(stack.getItem() instanceof MiningToolItem tool) || !(tool.isSuitableFor(state)))
+            if(!(stack.getItem() instanceof MiningToolItem) || !stack.isSuitableFor(state))
                 return;
 
-            int level = EnchantmentHelper.getLevel(ModEnchantments.EVOLVING, stack);
+            int level = ModEnchantmentHelper.getLevel(ModEnchantments.EVOLVING, stack);
             if(level == 0)
             {
                 // Removing the tag just in case the enchantment was removed
-                stack.removeSubNbt(EVOLVING_TAG);
+                ModUtils.removeCustomNbt(stack, EVOLVING_TAG);
                 return;
             }
 
             // Leveling the damage on the amount of damage
-            NbtCompound nbt = stack.getOrCreateNbt();
-            float evolvingAmount = nbt.getFloat(EVOLVING_TAG);
-            evolvingAmount += state.getBlock().getHardness() * 0.000005F * level;
-            nbt.putFloat(EVOLVING_TAG, evolvingAmount);
+            float evolvingAmount = ModUtils.getCustomFloat(stack, EVOLVING_TAG);
+            float newEvolvingAmount = evolvingAmount + state.getBlock().getHardness() * 0.000005F * level;
+            ModUtils.updateCustomNbt(stack, nbt -> nbt.putFloat(EVOLVING_TAG, newEvolvingAmount));
         }));
 
         ProjectileShotCallback.AFTER.register((shooter, stack, projectile) ->
@@ -147,7 +110,7 @@ public class EvolvingEnchantment extends Enchantment implements _IEnchantmentExt
                 return;
 
             // The stack must have the enchantment
-            int level = EnchantmentHelper.getLevel(ModEnchantments.EVOLVING, stack);
+            int level = ModEnchantmentHelper.getLevel(ModEnchantments.EVOLVING, stack);
             if(level == 0)
                 return;
 

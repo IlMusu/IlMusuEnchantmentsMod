@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "musuen:laceration",
+      "required": false
+    },
+    {
+      "id": "musuen:berserker",
+      "required": false
+    }
+  ]
+}

@@ -22,7 +22,7 @@ public class Resources
 
     public static Identifier identifier(String string)
     {
-        return new Identifier(MOD_ID, string);
+        return Identifier.of(MOD_ID, string);
     }
 
     public static String key(String name)

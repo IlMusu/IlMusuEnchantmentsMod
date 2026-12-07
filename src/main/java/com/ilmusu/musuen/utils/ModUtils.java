@@ -1,5 +1,10 @@
 package com.ilmusu.musuen.utils;
 
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.NbtComponent;
+import net.minecraft.nbt.NbtCompound;
+import java.util.function.Consumer;
+
 import com.ilmusu.musuen.mixins.mixin.AccessorClientPlayerInteractionManager;
 import com.ilmusu.musuen.mixins.mixin.AccessorServerPlayerInteractionManager;
 import net.fabricmc.api.EnvType;
@@ -58,6 +63,41 @@ public class ModUtils
     //---------------------------------------------------------------------------------------------------------------------
     //----------------------------------------------------- ITEMSTACK UTILS --------------------------------------------------
     //---------------------------------------------------------------------------------------------------------------------
+
+    // Since Minecraft 1.20.5 the items do not have NBT data anymore: the data that the mod stores on the items is
+    // saved inside the "minecraft:custom_data" component, which is also where the old NBT data is moved when updating
+    public static NbtCompound getCustomNbt(ItemStack stack)
+    {
+        return stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt();
+    }
+
+    public static boolean hasCustomNbt(ItemStack stack, String key)
+    {
+        return stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).contains(key);
+    }
+
+    @SuppressWarnings("deprecation")
+    public static float getCustomFloat(ItemStack stack, String key)
+    {
+        return stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).getNbt().getFloat(key);
+    }
+
+    @SuppressWarnings("deprecation")
+    public static boolean getCustomBoolean(ItemStack stack, String key)
+    {
+        return stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).getNbt().getBoolean(key);
+    }
+
+    public static void updateCustomNbt(ItemStack stack, Consumer<NbtCompound> updater)
+    {
+        NbtComponent.set(DataComponentTypes.CUSTOM_DATA, stack, updater);
+    }
+
+    public static void removeCustomNbt(ItemStack stack, String key)
+    {
+        if(hasCustomNbt(stack, key))
+            NbtComponent.set(DataComponentTypes.CUSTOM_DATA, stack, nbt -> nbt.remove(key));
+    }
 
     public static void mergeStackOrDrop(ItemStack stack, PlayerEntity player)
     {

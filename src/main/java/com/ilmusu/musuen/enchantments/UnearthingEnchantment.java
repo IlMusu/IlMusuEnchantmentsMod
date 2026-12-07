@@ -2,80 +2,30 @@ package com.ilmusu.musuen.enchantments;
 
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.callbacks.PlayerBreakSpeedCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.mixins.interfaces._IEntityPersistentNbt;
-import com.ilmusu.musuen.registries.ModConfigurations;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.block.BlockState;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.EnchantmentTarget;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.MiningToolItem;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
-public class UnearthingEnchantment extends Enchantment implements _IDemonicEnchantment
+public class UnearthingEnchantment implements _IDemonicEnchantment
 {
     private static final String UNEARTHING_TAG = Resources.MOD_ID+".is_unearthing";
 
-    public UnearthingEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, EnchantmentTarget.DIGGER, new EquipmentSlot[]{ EquipmentSlot.MAINHAND });
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public Text getName(int level)
-    {
-        return _IDemonicEnchantment.super.getName(this.getTranslationKey(), level, this.getMaxLevel());
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
-
-    @Override
-    public boolean isAvailableForEnchantedBookOffer()
-    {
-        return false;
-    }
-
-    @Override
-    public boolean isAvailableForRandomSelection()
-    {
-        return !ModConfigurations.isDemonicEnchantingEnabled();
-    }
-
-    @Override
-    protected boolean canAccept(Enchantment other)
-    {
-        return !(other instanceof UnearthingEnchantment) &&
-               !(other instanceof VeinMinerEnchantment) &&
-                super.canAccept(other);
-    }
-
-    protected int getSideBreakingLength(int level)
+    protected static int getSideBreakingLength(int level)
     {
         return (int)Math.min(3, 1+level*0.2F);
     }
 
-    protected int getForwardBreakingLength(int level)
+    protected static int getForwardBreakingLength(int level)
     {
         return (int) (level*1.5F);
     }
@@ -86,18 +36,17 @@ public class UnearthingEnchantment extends Enchantment implements _IDemonicEncha
         PlayerBreakSpeedCallback.AFTER.register(((player, stack, pos) ->
         {
             // Check if there is a tunneling enchantment on the stack
-            int level = EnchantmentHelper.getLevel(ModEnchantments.UNEARTHING, stack);
+            int level = ModEnchantmentHelper.getLevel(ModEnchantments.UNEARTHING, stack);
             if(level <= 0)
                 return 1.0F;
 
             // Check if the state the player is trying the break is suitable for the tool
             BlockState state = player.getWorld().getBlockState(pos);
-            if(!(stack.getItem() instanceof MiningToolItem tool) || !tool.isSuitableFor(state))
+            if(!(stack.getItem() instanceof MiningToolItem) || !stack.isSuitableFor(state))
                 return 1.0F;
 
-            UnearthingEnchantment ench = ((UnearthingEnchantment)ModEnchantments.UNEARTHING);
-            int side = ench.getSideBreakingLength(level);
-            int forward = ench.getForwardBreakingLength(level);
+            int side = getSideBreakingLength(level);
+            int forward = getForwardBreakingLength(level);
             int volume = (1+2*side)*(1+2*side)*(1+forward);
             return 1 / (volume*0.1F);
         }));
@@ -112,13 +61,13 @@ public class UnearthingEnchantment extends Enchantment implements _IDemonicEncha
                 return true;
 
             // Check if there is a tunneling enchantment on the stack
-            int level = EnchantmentHelper.getEquipmentLevel(ModEnchantments.UNEARTHING, player);
+            int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.UNEARTHING, player);
             if(level <= 0)
                 return true;
 
             // Check if the state the player is trying the break is suitable for the tool
             ItemStack stack = player.getMainHandStack();
-            if(!(stack.getItem() instanceof MiningToolItem tool) || !tool.isSuitableFor(state))
+            if(!(stack.getItem() instanceof MiningToolItem) || !stack.isSuitableFor(state))
                 return true;
 
             // Ray cast is necessary because side is only on client
@@ -126,9 +75,8 @@ public class UnearthingEnchantment extends Enchantment implements _IDemonicEncha
             if(!(hit instanceof BlockHitResult blockHit))
                 return true;
 
-            UnearthingEnchantment ench = ((UnearthingEnchantment)ModEnchantments.UNEARTHING);
-            int side = ench.getSideBreakingLength(level);
-            int forward = ench.getForwardBreakingLength(level);
+            int side = getSideBreakingLength(level);
+            int forward = getForwardBreakingLength(level);
 
             // Computing percentage of blocks that the player can break with the consumed health
             float healthPercentage = new ModUtils.Linear(1, 0.20F, 5, 0.30F).of(level);

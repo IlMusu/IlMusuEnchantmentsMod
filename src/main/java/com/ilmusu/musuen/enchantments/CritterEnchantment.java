@@ -1,17 +1,14 @@
 package com.ilmusu.musuen.enchantments;
 
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.callbacks.LivingEntityDamageCallback;
 import com.ilmusu.musuen.callbacks.PlayerItemUseCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
 import com.ilmusu.musuen.registries.ModEnchantments;
+import com.ilmusu.musuen.utils.ModUtils;
 import com.ilmusu.musuen.utils.raycasting.ModRaycast;
 import net.minecraft.block.BlockState;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.EnchantmentTarget;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -21,27 +18,9 @@ import net.minecraft.util.hit.HitResult;
 
 import java.util.UUID;
 
-public class CritterEnchantment extends Enchantment
+public class CritterEnchantment
 {
     private static final String CRITTER_ENTITY_UUID = Resources.MOD_ID+".critter_entity";
-
-    public CritterEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, EnchantmentTarget.WEAPON, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
 
     protected static boolean validateRaycastTarget(Object target, LivingEntity ignore)
     {
@@ -60,7 +39,7 @@ public class CritterEnchantment extends Enchantment
                 return;
 
             // Checking the level
-            int level = EnchantmentHelper.getEquipmentLevel(ModEnchantments.CRITTING, player);
+            int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.CRITTING, player);
             if(level == 0)
                 return;
 
@@ -69,8 +48,7 @@ public class CritterEnchantment extends Enchantment
                 return;
 
             // Marking the entity that should be critted
-            NbtCompound nbt = stack.getOrCreateNbt();
-            nbt.putUuid(CRITTER_ENTITY_UUID, entityHit.getEntity().getUuid());
+            ModUtils.updateCustomNbt(stack, nbt -> nbt.putUuid(CRITTER_ENTITY_UUID, entityHit.getEntity().getUuid()));
         }));
 
         LivingEntityDamageCallback.BEFORE_PROTECTION.register(((entity, source, damage) ->
@@ -80,14 +58,14 @@ public class CritterEnchantment extends Enchantment
 
             // Checking the level
             ItemStack inHandStack = player.getMainHandStack();
-            int level = EnchantmentHelper.getLevel(ModEnchantments.CRITTING, inHandStack);
+            int level = ModEnchantmentHelper.getLevel(ModEnchantments.CRITTING, inHandStack);
             if(level == 0)
                 return damage;
 
             // Unmarking the critted entity
-            NbtCompound nbt = inHandStack.getOrCreateNbt();
-            UUID uuid = nbt.getUuid(CRITTER_ENTITY_UUID);
-            nbt.remove(CRITTER_ENTITY_UUID);
+            NbtCompound nbt = ModUtils.getCustomNbt(inHandStack);
+            UUID uuid = nbt.containsUuid(CRITTER_ENTITY_UUID) ? nbt.getUuid(CRITTER_ENTITY_UUID) : null;
+            ModUtils.removeCustomNbt(inHandStack, CRITTER_ENTITY_UUID);
 
             float multiplier = entity.getUuid().equals(uuid) ? 2.5F : 0.5F;
             return damage * multiplier;

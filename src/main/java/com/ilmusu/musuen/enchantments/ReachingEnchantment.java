@@ -1,42 +1,21 @@
 package com.ilmusu.musuen.enchantments;
 
+import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.callbacks.PlayerTickCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
-import com.ilmusu.musuen.registries.ModEnchantmentTargets;
-import com.jamieswhiteshirt.reachentityattributes.ReachEntityAttributes;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.EnchantmentTarget;
-import net.minecraft.entity.EquipmentSlot;
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
+import com.ilmusu.musuen.registries.ModEnchantments;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributeModifier.Operation;
+import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.SwordItem;
+import net.minecraft.item.TridentItem;
+import net.minecraft.util.Identifier;
 
-import java.util.Map;
-import java.util.UUID;
-
-public class ReachingEnchantment extends Enchantment implements _IEnchantmentExtensions
+public class ReachingEnchantment implements _IEnchantmentExtensions
 {
-    private static final UUID REACHING_ENCHANTMENT_ID = UUID.fromString("fdd73ea0-7eaa-4ea0-8918-744136d1a0ba");
-
-    public ReachingEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, ModEnchantmentTargets.REACHER, new EquipmentSlot[]{ EquipmentSlot.MAINHAND });
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
+    private static final Identifier REACHING_ENCHANTMENT_ID = Resources.identifier("reaching_enchantment");
 
     @SuppressWarnings("unused")
     public static boolean shouldIncreaseReach(ItemStack stack)
@@ -46,42 +25,40 @@ public class ReachingEnchantment extends Enchantment implements _IEnchantmentExt
 
     public static boolean shouldIncreaseAttackRange(ItemStack stack)
     {
-        return EnchantmentTarget.WEAPON.isAcceptableItem(stack.getItem()) ||
-               EnchantmentTarget.TRIDENT.isAcceptableItem(stack.getItem());
+        return stack.getItem() instanceof SwordItem || stack.getItem() instanceof TridentItem;
     }
 
     public static EntityAttributeModifier modifierForAdditionalReach(float reach)
     {
-        return new EntityAttributeModifier(REACHING_ENCHANTMENT_ID, "Reaching Enchantment", reach, Operation.ADDITION);
+        return new EntityAttributeModifier(REACHING_ENCHANTMENT_ID, reach, Operation.ADD_VALUE);
     }
 
     static
     {
         PlayerTickCallback.BEFORE.register((player ->
         {
-            float additionalReach = 0;
-
             ItemStack stack = player.getMainHandStack();
 
             // Removing the attributes so that can be reapplied
-            EntityAttributeInstance reachAttribute = player.getAttributes().getCustomInstance(ReachEntityAttributes.REACH);
-            EntityAttributeInstance rangeAttribute = player.getAttributes().getCustomInstance(ReachEntityAttributes.ATTACK_RANGE);
+            EntityAttributeInstance reachAttribute = player.getAttributeInstance(EntityAttributes.PLAYER_BLOCK_INTERACTION_RANGE);
+            EntityAttributeInstance rangeAttribute = player.getAttributeInstance(EntityAttributes.PLAYER_ENTITY_INTERACTION_RANGE);
+            if(reachAttribute == null || rangeAttribute == null)
+                return;
+
             reachAttribute.removeModifier(REACHING_ENCHANTMENT_ID);
             rangeAttribute.removeModifier(REACHING_ENCHANTMENT_ID);
 
             if(stack.isEmpty())
                 return;
 
-            Map<Enchantment, Integer> enchantments = EnchantmentHelper.get(stack);
-            for(Enchantment enchantment : enchantments.keySet())
-                if(enchantment instanceof ReachingEnchantment)
-                    additionalReach += enchantments.get(enchantment);
+            float additionalReach = ModEnchantmentHelper.getLevel(ModEnchantments.REACHING, stack);
+            if(additionalReach <= 0)
+                return;
 
             if(shouldIncreaseReach(stack))
                 reachAttribute.addTemporaryModifier(ReachingEnchantment.modifierForAdditionalReach(additionalReach));
             if(shouldIncreaseAttackRange(stack))
                 rangeAttribute.addTemporaryModifier(ReachingEnchantment.modifierForAdditionalReach(additionalReach));
-
         }));
     }
 }

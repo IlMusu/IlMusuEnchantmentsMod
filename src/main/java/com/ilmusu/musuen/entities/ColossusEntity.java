@@ -1,6 +1,5 @@
 package com.ilmusu.musuen.entities;
 
-import com.google.common.collect.Multimap;
 import com.ilmusu.musuen.client.particles.colored.ColoredParticleEffect;
 import com.ilmusu.musuen.client.particles.eblock.BlockParticleEffect;
 import com.ilmusu.musuen.entities.utils._IAdditionalSpawnData;
@@ -10,18 +9,14 @@ import com.ilmusu.musuen.utils.ModUtils;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
@@ -61,9 +56,8 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
     }
 
     @Override
-    protected void initDataTracker()
+    protected void initDataTracker(DataTracker.Builder builder)
     {
-
     }
 
     public void setColossusStack(ItemStack stack)
@@ -307,11 +301,13 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
 
     protected float computeStackDamage()
     {
-        Multimap<EntityAttribute, EntityAttributeModifier> modifiers = this.getColossusStack().getAttributeModifiers(EquipmentSlot.MAINHAND);
         EntityAttributeInstance instance = new EntityAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE, (instance1) -> {});
         instance.setBaseValue(0.0F);
-        for(EntityAttributeModifier modifier : modifiers.get(EntityAttributes.GENERIC_ATTACK_DAMAGE))
-            instance.addTemporaryModifier(modifier);
+        this.getColossusStack().applyAttributeModifiers(EquipmentSlot.MAINHAND, (attribute, modifier) ->
+        {
+            if(attribute.matches(EntityAttributes.GENERIC_ATTACK_DAMAGE) && !instance.hasModifier(modifier.id()))
+                instance.addTemporaryModifier(modifier);
+        });
         return (float)instance.getValue();
     }
 
@@ -328,16 +324,10 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
     }
 
     @Override
-    public Packet<ClientPlayPacketListener> createSpawnPacket()
-    {
-        return new EntitySpawnS2CPacket(this, 0);
-    }
-
-    @Override
     public NbtCompound writeSpawnData(NbtCompound nbt)
     {
         nbt.putInt("age", this.age);
-        nbt.put("colossus_stack", this.getColossusStack().writeNbt(new NbtCompound()));
+        nbt.put("colossus_stack", this.getColossusStack().encodeAllowEmpty(this.getRegistryManager()));
         nbt.putInt("facing", this.getFacing().ordinal());
         nbt.putInt("level", this.getLevel());
         nbt.putBoolean("has_done_damage", this.hasDoneDamage);
@@ -349,7 +339,7 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
     public void readSpawnData(NbtCompound nbt)
     {
         this.age = nbt.getInt("age");
-        this.setColossusStack(ItemStack.fromNbt(nbt.getCompound("colossus_stack")));
+        this.setColossusStack(ItemStack.fromNbtOrEmpty(this.getRegistryManager(), nbt.getCompound("colossus_stack")));
         this.setFacing(Direction.values()[nbt.getInt("facing")]);
         this.setLevel(nbt.getInt("level"));
         this.setYaw(nbt.getFloat("yaw"));
@@ -360,7 +350,7 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
     {
         nbt.putInt("age", this.age);
         nbt.putUuid("owner_uuid", this.ownerUUID);
-        nbt.put("colossus_stack", this.getColossusStack().writeNbt(new NbtCompound()));
+        nbt.put("colossus_stack", this.getColossusStack().encodeAllowEmpty(this.getRegistryManager()));
         nbt.putInt("facing", this.getFacing().ordinal());
         nbt.putInt("level", this.getLevel());
         nbt.putBoolean("has_done_damage", this.hasDoneDamage);
@@ -375,7 +365,7 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
     {
         this.age = nbt.getInt("age");
         this.ownerUUID = nbt.getUuid("owner_uuid");
-        this.setColossusStack(ItemStack.fromNbt(nbt.getCompound("colossus_stack")));
+        this.setColossusStack(ItemStack.fromNbtOrEmpty(this.getRegistryManager(), nbt.getCompound("colossus_stack")));
         this.setFacing(Direction.values()[nbt.getInt("facing")]);
         this.setLevel(nbt.getInt("level"));
         this.hasDoneDamage = nbt.getBoolean("has_done_damage");

@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "musuen:overcharged",
+      "required": false
+    },
+    {
+      "id": "musuen:skewering",
+      "required": false
+    },
+    "#minecraft:exclusive_set/damage",
+    "minecraft:impaling",
+    "minecraft:power",
+    "minecraft:efficiency",
+    {
+      "id": "musuen:vein_miner",
+      "required": false
+    },
+    {
+      "id": "musuen:unearthing",
+      "required": false
+    }
+  ]
+}

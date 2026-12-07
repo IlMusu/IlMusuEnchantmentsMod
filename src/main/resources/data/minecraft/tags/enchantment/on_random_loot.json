@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "musuen:laceration",
+      "required": false
+    },
+    {
+      "id": "musuen:skewering",
+      "required": false
+    },
+    {
+      "id": "musuen:berserker",
+      "required": false
+    },
+    {
+      "id": "musuen:unearthing",
+      "required": false
+    },
+    {
+      "id": "musuen:overcharged",
+      "required": false
+    },
+    {
+      "id": "musuen:phasing",
+      "required": false
+    },
+    {
+      "id": "musuen:guillotining",
+      "required": false
+    }
+  ]
+}

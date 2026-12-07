@@ -1,22 +1,22 @@
 package com.ilmusu.musuen.client.particles.colored;
 
 import com.ilmusu.musuen.registries.ModParticles;
-import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleType;
 
 import java.awt.*;
-import java.util.Locale;
 
 public class ColoredParticleEffect implements ParticleEffect
 {
-	public static final Codec<ColoredParticleEffect> CODEC = RecordCodecBuilder.create((builder) -> builder.group(
+	public static final MapCodec<ColoredParticleEffect> CODEC = RecordCodecBuilder.mapCodec((builder) -> builder.group(
 			Codec.FLOAT.fieldOf("r").forGetter((data) -> data.red),
 			Codec.FLOAT.fieldOf("g").forGetter((data) -> data.green),
 			Codec.FLOAT.fieldOf("b").forGetter((data) -> data.blue),
@@ -26,22 +26,9 @@ public class ColoredParticleEffect implements ParticleEffect
 			Codec.INT.fieldOf("life").forGetter((data) -> data.life))
 			.apply(builder, (r, g, b, a, s, gr, l) -> new ColoredParticleEffect(r, g, b, a).size(s).life(l).gravity(gr)));
 
-	@SuppressWarnings("deprecation")
-	public static final Factory<ColoredParticleEffect> DESERIALIZER = new Factory<>()
-	{
-		public ColoredParticleEffect read(ParticleType<ColoredParticleEffect> particleTypeIn, StringReader reader) throws CommandSyntaxException
-		{
-			reader.expect(' '); float r = reader.readFloat();
-			reader.expect(' '); float g = reader.readFloat();
-			reader.expect(' '); float b = reader.readFloat();
-			reader.expect(' '); float a = reader.readFloat();
-			reader.expect(' '); float size = reader.readFloat();
-			reader.expect(' '); float gravity = reader.readFloat();
-			reader.expect(' '); int life = reader.readInt();
-			return new ColoredParticleEffect(r, g, b, a).size(size).life(life).gravity(gravity);
-		}
-
-		public ColoredParticleEffect read(ParticleType<ColoredParticleEffect> particleTypeIn, PacketByteBuf buffer)
+	public static final PacketCodec<RegistryByteBuf, ColoredParticleEffect> PACKET_CODEC = PacketCodec.of(
+		(effect, buffer) -> effect.write(buffer),
+		(buffer) ->
 		{
 			float r = buffer.readFloat();
 			float g = buffer.readFloat();
@@ -51,8 +38,7 @@ public class ColoredParticleEffect implements ParticleEffect
 			float gravity = buffer.readFloat();
 			int life = buffer.readInt();
 			return new ColoredParticleEffect(r, g, b, a).size(size).life(life).gravity(gravity);
-		}
-	};
+		});
 
 	private final float red;
 	private final float green;
@@ -102,8 +88,6 @@ public class ColoredParticleEffect implements ParticleEffect
 	{
 		return ModParticles.COLORED;
 	}
-
-	@Override
 	public void write(PacketByteBuf buffer)
 	{
 		buffer.writeFloat(this.red);
@@ -113,13 +97,6 @@ public class ColoredParticleEffect implements ParticleEffect
 		buffer.writeFloat(this.size);
 		buffer.writeFloat(this.gravity);
 		buffer.writeInt(this.life);
-	}
-
-	@Override
-	public String asString()
-	{
-		return String.format(Locale.ROOT, "%s %.2f %.2f %.2f %.2f %.2f %.2f %d", ModParticles.COLORED,
-				this.red, this.green, this.blue, this.alpha, this.size, this.gravity, this.life);
 	}
 
 	@Environment(EnvType.CLIENT)

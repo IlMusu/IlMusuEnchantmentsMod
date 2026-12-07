@@ -1,20 +1,15 @@
 package com.ilmusu.musuen.enchantments;
 
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.callbacks.PlayerFovMultiplierCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
 import com.ilmusu.musuen.mixins.interfaces._IEntityPersistentNbt;
 import com.ilmusu.musuen.mixins.interfaces._IPlayerTickers;
 import com.ilmusu.musuen.networking.messages.PhasingSwitchMessage;
-import com.ilmusu.musuen.registries.ModConfigurations;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
 import com.ilmusu.musuen.utils.raycasting.ModRaycast;
-import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.EnchantmentTarget;
-import net.minecraft.entity.EquipmentSlot;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
 import net.minecraft.loot.LootPool;
@@ -25,11 +20,11 @@ import net.minecraft.loot.function.EnchantRandomlyLootFunction;
 import net.minecraft.loot.function.SetCountLootFunction;
 import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -38,48 +33,12 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
 
-public class PhasingEnchantment extends Enchantment implements _IDemonicEnchantment
+public class PhasingEnchantment implements _IDemonicEnchantment
 {
     private static final String PHASING_TAG = Resources.MOD_ID+".is_phasing";
     private static final int TICK_DELAY_BETWEEN_PHASING = 10;
 
     public static float clientTargetFov = 1.0F;
-
-    public PhasingEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, EnchantmentTarget.ARMOR_LEGS, new EquipmentSlot[]{EquipmentSlot.LEGS});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public Text getName(int level)
-    {
-        return _IDemonicEnchantment.super.getName(this.getTranslationKey(), level, this.getMaxLevel());
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
-
-    @Override
-    public boolean isAvailableForEnchantedBookOffer()
-    {
-        return false;
-    }
-
-    @Override
-    public boolean isAvailableForRandomSelection()
-    {
-        return !ModConfigurations.isDemonicEnchantingEnabled();
-    }
 
     @SuppressWarnings("unused")
     public static boolean onPhasingKeyBindingPress(PlayerEntity player, int modifiers)
@@ -89,7 +48,7 @@ public class PhasingEnchantment extends Enchantment implements _IDemonicEnchantm
             return false;
 
         // The phasing enchantment must be present on the legs
-        int level = EnchantmentHelper.getEquipmentLevel(ModEnchantments.PHASING, player);
+        int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.PHASING, player);
         if(level == 0)
             return false;
 
@@ -202,21 +161,24 @@ public class PhasingEnchantment extends Enchantment implements _IDemonicEnchantm
                     .unclamped().velocity(0.35F);
         }));
 
-        LootTableEvents.MODIFY.register(((resourceManager, lootManager, id, builder, source) ->
+        LootTableEvents.MODIFY.register(((key, builder, source, registries) ->
         {
-            if(!id.equals(LootTables.ANCIENT_CITY_CHEST))
+            if(!key.equals(LootTables.ANCIENT_CITY_CHEST))
                 return;
 
-            // Adding enchanted book to ancient city loot table3
-            builder.pool(LootPool.builder()
-                .rolls(ConstantLootNumberProvider.create(1.0F))
-                .with(ItemEntry.builder(Items.BOOK)
-                    .weight(5)
-                    .apply(EnchantRandomlyLootFunction.create().add(ModEnchantments.PHASING)))
-                    .apply(SetCountLootFunction.builder(ConstantLootNumberProvider.create(1.0F)))
-                .with(EmptyEntry.builder()
-                    .weight(10))
-                .build());
+            // The enchantment might be disabled from the configuration
+            registries.getWrapperOrThrow(RegistryKeys.ENCHANTMENT).getOptional(ModEnchantments.PHASING).ifPresent(phasing ->
+                // Adding enchanted book to ancient city loot table
+                builder.pool(LootPool.builder()
+                    .rolls(ConstantLootNumberProvider.create(1.0F))
+                    .with(ItemEntry.builder(Items.BOOK)
+                        .weight(5)
+                        .apply(EnchantRandomlyLootFunction.create().option(phasing)))
+                        .apply(SetCountLootFunction.builder(ConstantLootNumberProvider.create(1.0F)))
+                    .with(EmptyEntry.builder()
+                        .weight(10))
+                    .build())
+            );
         }));
     }
 }

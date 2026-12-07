@@ -1,22 +1,22 @@
 package com.ilmusu.musuen.client.particles.colored_enchant;
 
 import com.ilmusu.musuen.registries.ModParticles;
-import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleType;
 
 import java.awt.*;
-import java.util.Locale;
 
 public class ColoredGlyphParticleEffect implements ParticleEffect
 {
-    public static final Codec<ColoredGlyphParticleEffect> CODEC = RecordCodecBuilder.create((builder) -> builder.group(
+    public static final MapCodec<ColoredGlyphParticleEffect> CODEC = RecordCodecBuilder.mapCodec((builder) -> builder.group(
                     Codec.FLOAT.fieldOf("r").forGetter((data) -> data.red),
                     Codec.FLOAT.fieldOf("g").forGetter((data) -> data.green),
                     Codec.FLOAT.fieldOf("b").forGetter((data) -> data.blue),
@@ -24,20 +24,9 @@ public class ColoredGlyphParticleEffect implements ParticleEffect
                     Codec.FLOAT.fieldOf("size").forGetter((data) -> data.size))
             .apply(builder, (r, g, b, a, s) -> new ColoredGlyphParticleEffect(r, g, b, a).size(s)));
 
-    @SuppressWarnings("deprecation")
-    public static final Factory<ColoredGlyphParticleEffect> DESERIALIZER = new Factory<>()
-    {
-        public ColoredGlyphParticleEffect read(ParticleType<ColoredGlyphParticleEffect> particleTypeIn, StringReader reader) throws CommandSyntaxException
-        {
-            reader.expect(' '); float r = reader.readFloat();
-            reader.expect(' '); float g = reader.readFloat();
-            reader.expect(' '); float b = reader.readFloat();
-            reader.expect(' '); float a = reader.readFloat();
-            reader.expect(' '); float size = reader.readFloat();
-            return new ColoredGlyphParticleEffect(r, g, b, a).size(size);
-        }
-
-        public ColoredGlyphParticleEffect read(ParticleType<ColoredGlyphParticleEffect> particleTypeIn, PacketByteBuf buffer)
+    public static final PacketCodec<RegistryByteBuf, ColoredGlyphParticleEffect> PACKET_CODEC = PacketCodec.of(
+        (effect, buffer) -> effect.write(buffer),
+        (buffer) ->
         {
             float r = buffer.readFloat();
             float g = buffer.readFloat();
@@ -45,8 +34,7 @@ public class ColoredGlyphParticleEffect implements ParticleEffect
             float a = buffer.readFloat();
             float size = buffer.readFloat();
             return new ColoredGlyphParticleEffect(r, g, b, a).size(size);
-        }
-    };
+        });
 
     private final float red;
     private final float green;
@@ -82,8 +70,6 @@ public class ColoredGlyphParticleEffect implements ParticleEffect
     {
         return ModParticles.COLORED_GLYPH;
     }
-
-    @Override
     public void write(PacketByteBuf buffer)
     {
         buffer.writeFloat(this.red);
@@ -91,13 +77,6 @@ public class ColoredGlyphParticleEffect implements ParticleEffect
         buffer.writeFloat(this.blue);
         buffer.writeFloat(this.alpha);
         buffer.writeFloat(this.size);
-    }
-
-    @Override
-    public String asString()
-    {
-        return String.format(Locale.ROOT, "%s %.2f %.2f %.2f %.2f %.2f", ModParticles.COLORED_GLYPH,
-                this.red, this.green, this.blue, this.alpha, this.size);
     }
 
     @Environment(EnvType.CLIENT)

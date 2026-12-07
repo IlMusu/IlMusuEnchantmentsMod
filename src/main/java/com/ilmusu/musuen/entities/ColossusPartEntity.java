@@ -6,10 +6,8 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.data.DataTracker;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.util.Pair;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
@@ -35,9 +33,8 @@ public class ColossusPartEntity extends Entity implements _IAdditionalSpawnData
     }
 
     @Override
-    protected void initDataTracker()
+    protected void initDataTracker(DataTracker.Builder builder)
     {
-
     }
 
     @Override
@@ -58,12 +55,6 @@ public class ColossusPartEntity extends Entity implements _IAdditionalSpawnData
     public boolean isAttackable()
     {
         return false;
-    }
-
-    @Override
-    public Packet<ClientPlayPacketListener> createSpawnPacket()
-    {
-        return new EntitySpawnS2CPacket(this, 0);
     }
 
     @Override

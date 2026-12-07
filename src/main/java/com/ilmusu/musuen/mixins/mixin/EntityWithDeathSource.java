@@ -1,6 +1,7 @@
 package com.ilmusu.musuen.mixins.mixin;
 
 import com.ilmusu.musuen.mixins.interfaces._IEntityDeathSource;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
@@ -31,13 +32,13 @@ public abstract class EntityWithDeathSource implements _IEntityDeathSource
     public abstract static class LivingEntityTrackableDrops
     {
         @Inject(method = "drop", at = @At("HEAD"))
-        private void beforeDroppingDrops(DamageSource source, CallbackInfo ci)
+        private void beforeDroppingDrops(ServerWorld world, DamageSource source, CallbackInfo ci)
         {
             ((_IEntityDeathSource)this).setDeathDamageSource(source);
         }
 
         @Inject(method = "drop", at = @At("TAIL"))
-        private void afterDroppingDrops(DamageSource source, CallbackInfo ci)
+        private void afterDroppingDrops(ServerWorld world, DamageSource source, CallbackInfo ci)
         {
             ((_IEntityDeathSource)this).setDeathDamageSource(null);
         }

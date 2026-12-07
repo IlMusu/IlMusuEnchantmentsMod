@@ -2,39 +2,17 @@ package com.ilmusu.musuen.enchantments;
 
 import com.ilmusu.musuen.compat.ModCompatibilities;
 import com.ilmusu.musuen.callbacks.LivingEntityElytraLandCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
-import com.ilmusu.musuen.registries.ModEnchantmentTargets;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.registries.ModSoundEvents;
 import com.ilmusu.musuen.utils.ModUtils;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
-public class WingspanEnchantment extends Enchantment implements _IEnchantmentExtensions
+public class WingspanEnchantment implements _IEnchantmentExtensions
 {
-    public WingspanEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, ModEnchantmentTargets.ELYTRA, new EquipmentSlot[]{EquipmentSlot.CHEST});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
-
     public static void takeWingspanKnockback(LivingEntity winged, LivingEntity entity, double strength)
     {
         if ((strength *= 1.0 - entity.getAttributeValue(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE)) <= 0.0)

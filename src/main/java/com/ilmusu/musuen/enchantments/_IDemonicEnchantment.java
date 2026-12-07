@@ -4,25 +4,11 @@ import com.ilmusu.musuen.mixins.interfaces._IModDamageSources;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 import net.minecraft.util.Pair;
 
+// Marker for the logic of the demonic enchantments, which are identified in game by the tag musuen:demonic
 public interface _IDemonicEnchantment
 {
-    default Text getName(String translationKey, int level, int maxLevel)
-    {
-        // Making enchantment name as purple
-        MutableText mutableText = Text.translatable(translationKey);
-        mutableText.formatted(Formatting.DARK_PURPLE);
-        // Appending enchantment level if necessary
-        if (level != 1 || maxLevel != 1)
-            mutableText.append(" ").append(Text.translatable("enchantment.level." + level));
-
-        return mutableText;
-    }
-
     static float consumeHealthValue(LivingEntity entity, float percentage, boolean safe)
     {
         return consumeHealth(entity, percentage, safe).getRight();

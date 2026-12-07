@@ -90,5 +90,14 @@
   "advancements.musuen.demonic_enchanting.title": "Affaires avec les démons",
   "advancements.musuen.demonic_enchanting.description": "Obtenez un enchantement démoniaque grâce à la Table d'Enchantement",
 
-  "attribute.name.generic.musuen.break_speed": "Vitesse de Cassure"
+  "attribute.name.generic.musuen.break_speed": "Vitesse de Cassure",
+
+  "tag.item.musuen.enchantable.arrow_shooter": "Encantable de lanzaflechas",
+  "tag.item.musuen.enchantable.chargeable": "Encantable cargable",
+  "tag.item.musuen.enchantable.elytra": "Encantable de élitros",
+  "tag.item.musuen.enchantable.hoe": "Encantable de azada",
+  "tag.item.musuen.enchantable.reacher": "Encantable de alcance",
+  "tag.item.musuen.enchantable.shield": "Encantable de escudo",
+  "tag.item.musuen.enchantable.tool": "Encantable de herramienta",
+  "tag.item.musuen.enchantable.vein_miner": "Encantable de minero de vetas"
 }

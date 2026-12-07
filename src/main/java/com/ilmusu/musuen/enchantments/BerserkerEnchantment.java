@@ -3,9 +3,8 @@ package com.ilmusu.musuen.enchantments;
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.callbacks.HudRenderCallback;
 import com.ilmusu.musuen.callbacks.PlayerAttackCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.networking.messages.BerserkOverlayMessage;
-import com.ilmusu.musuen.registries.ModConfigurations;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -13,10 +12,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.*;
-import net.minecraft.enchantment.DamageEnchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.EntityGroup;
-import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -24,11 +20,10 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 
-public class BerserkerEnchantment extends DamageEnchantment implements _IDemonicEnchantment, _IEnchantmentExtensions
+public class BerserkerEnchantment implements _IDemonicEnchantment, _IEnchantmentExtensions
 {
     private static final String BERSERK_TAG = Resources.MOD_ID+".berserk";
     private static final String BERSERK_DAMAGE_TAG = Resources.MOD_ID+".berserk_damage";
@@ -37,58 +32,15 @@ public class BerserkerEnchantment extends DamageEnchantment implements _IDemonic
     private static ModUtils.Linear berserkOverlay;
     private static float berserkOverlayTime;
 
-    public BerserkerEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, 0, EquipmentSlot.MAINHAND);
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
     @Override
-    public Text getName(int level)
+    public float getAdditionalAttackDamage(ItemStack stack, int level, Entity target)
     {
-        return _IDemonicEnchantment.super.getName(this.getTranslationKey(), level, this.getMaxLevel());
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
-
-    @Override
-    public boolean isAvailableForEnchantedBookOffer()
-    {
-        return false;
-    }
-
-    @Override
-    public boolean isAvailableForRandomSelection()
-    {
-        return !ModConfigurations.isDemonicEnchantingEnabled();
-    }
-
-    @Override
-    public float getAttackDamage(int level, EntityGroup group)
-    {
-        // The base attack damage for this enchantment is 0.0F
-        return 0.0F;
-    }
-
-    @Override
-    public float getAdditionalAttackDamage(ItemStack stack, int level, EntityGroup group)
-    {
-        if(!(stack.hasNbt()) || !stack.getNbt().contains(BERSERK_TAG))
+        if(!ModUtils.hasCustomNbt(stack, BERSERK_TAG))
             return 0.0F;
-        return ((NbtCompound)stack.getNbt().get(BERSERK_TAG)).getFloat(BERSERK_DAMAGE_TAG);
+        return ModUtils.getCustomNbt(stack).getCompound(BERSERK_TAG).getFloat(BERSERK_DAMAGE_TAG);
     }
 
-    public float getDamageForHealthConsumed(float health, float level)
+    public static float getDamageForHealthConsumed(float health, float level)
     {
         return health + level*0.2F;
     }
@@ -100,11 +52,11 @@ public class BerserkerEnchantment extends DamageEnchantment implements _IDemonic
             if (!(entity instanceof LivingEntity living) || entity.getWorld().isClient)
                 return;
 
-            int level = EnchantmentHelper.getLevel(ModEnchantments.BERSERKER, stack);
+            int level = ModEnchantmentHelper.getLevel(ModEnchantments.BERSERKER, stack);
             if(level == 0)
                 return;
 
-            NbtCompound nbt = stack.getOrCreateSubNbt(BERSERK_TAG);
+            NbtCompound nbt = ModUtils.getCustomNbt(stack).getCompound(BERSERK_TAG);
             long time = nbt.getLong(BERSERK_TIME_TAG);
             long dTime = living.getWorld().getTime() - time;
             long maxDTime = (long) (20*(2+level*0.5));
@@ -118,7 +70,7 @@ public class BerserkerEnchantment extends DamageEnchantment implements _IDemonic
             float percentage = new ModUtils.Linear(1, 0.05F, 5, 0.10F).of(level);
             // Getting the amount of actually consumed health and the related damage
             float consumed = _IDemonicEnchantment.consumeHealthValue(living, percentage, false);
-            additionalDamage += ((BerserkerEnchantment)ModEnchantments.BERSERKER).getDamageForHealthConsumed(consumed, level);
+            additionalDamage += getDamageForHealthConsumed(consumed, level);
             additionalDamage = Math.min(additionalDamage, maxAdditionalDamage);
 
             // Sending the message for the overlay
@@ -128,7 +80,7 @@ public class BerserkerEnchantment extends DamageEnchantment implements _IDemonic
             // Setting the additional damage before attacking the entity
             nbt.putLong(BERSERK_TIME_TAG, living.getWorld().getTime());
             nbt.putFloat(BERSERK_DAMAGE_TAG, additionalDamage);
-            stack.getOrCreateNbt().put(BERSERK_TAG, nbt);
+            ModUtils.updateCustomNbt(stack, custom -> custom.put(BERSERK_TAG, nbt));
         });
     }
 
@@ -178,13 +130,12 @@ public class BerserkerEnchantment extends DamageEnchantment implements _IDemonic
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, opacity);
             RenderSystem.setShaderTexture(0, texture);
             Tessellator tessellator = Tessellator.getInstance();
-            BufferBuilder bufferBuilder = tessellator.getBuffer();
-            bufferBuilder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
-            bufferBuilder.vertex(0.0, scaledHeight, -90.0).texture(0.0f, 1.0f).next();
-            bufferBuilder.vertex(scaledWidth, scaledHeight, -90.0).texture(1.0f, 1.0f).next();
-            bufferBuilder.vertex(scaledWidth, 0.0, -90.0).texture(1.0f, 0.0f).next();
-            bufferBuilder.vertex(0.0, 0.0, -90.0).texture(0.0f, 0.0f).next();
-            tessellator.draw();
+            BufferBuilder bufferBuilder = tessellator.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+            bufferBuilder.vertex(0.0F, scaledHeight, -90.0F).texture(0.0f, 1.0f);
+            bufferBuilder.vertex(scaledWidth, scaledHeight, -90.0F).texture(1.0f, 1.0f);
+            bufferBuilder.vertex(scaledWidth, 0.0F, -90.0F).texture(1.0f, 0.0f);
+            bufferBuilder.vertex(0.0F, 0.0F, -90.0F).texture(0.0f, 0.0f);
+            BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);

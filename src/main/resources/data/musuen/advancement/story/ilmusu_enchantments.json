@@ -4,7 +4,7 @@
     "frame": "task",
     "hidden": true,
     "icon": {
-      "item": "minecraft:wither_skeleton_skull"
+      "id": "minecraft:wither_skeleton_skull"
     },
     "description": {
       "translate": "advancements.musuen.ilmusu_enchantments.description"

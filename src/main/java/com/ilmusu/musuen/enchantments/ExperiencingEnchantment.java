@@ -1,17 +1,13 @@
 package com.ilmusu.musuen.enchantments;
 
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.callbacks.LivingEntityDamageCallback;
 import com.ilmusu.musuen.callbacks.ProjectileShotCallback;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
 import com.ilmusu.musuen.mixins.interfaces._IEntityPersistentNbt;
-import com.ilmusu.musuen.registries.ModEnchantmentTargets;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.ExperienceOrbEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.PersistentProjectileEntity;
@@ -21,27 +17,9 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
 
-public class ExperiencingEnchantment extends Enchantment
+public class ExperiencingEnchantment
 {
     private static final String EXPERIENCING_TAG = Resources.MOD_ID+"."+"experiencing";
-
-    public ExperiencingEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, ModEnchantmentTargets.TOOL, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
 
     protected static float getExperienceDropped(int level)
     {
@@ -61,7 +39,7 @@ public class ExperiencingEnchantment extends Enchantment
                 return;
 
             // The stack must have the enchantment
-            int level = EnchantmentHelper.getLevel(ModEnchantments.EXPERIENCING, stack);
+            int level = ModEnchantmentHelper.getLevel(ModEnchantments.EXPERIENCING, stack);
             if(level == 0)
                 return;
 
@@ -86,7 +64,7 @@ public class ExperiencingEnchantment extends Enchantment
                 ItemStack stack = living.getMainHandStack();
                 if (stack.getItem() instanceof MiningToolItem)
                     return 0.0F;
-                experiencingLevel = EnchantmentHelper.getLevel(ModEnchantments.EXPERIENCING, stack);
+                experiencingLevel = ModEnchantmentHelper.getLevel(ModEnchantments.EXPERIENCING, stack);
             }
 
             float probability = getExperienceDropProbability(experiencingLevel);
@@ -102,10 +80,10 @@ public class ExperiencingEnchantment extends Enchantment
         {
             // Check the stack, should be a mining and suited for the state
             ItemStack stack = player.getMainHandStack();
-            if(!(stack.getItem() instanceof MiningToolItem tool) || !(tool.isSuitableFor(state)))
+            if(!(stack.getItem() instanceof MiningToolItem) || !stack.isSuitableFor(state))
                 return;
 
-            int level = EnchantmentHelper.getLevel(ModEnchantments.EXPERIENCING, stack);
+            int level = ModEnchantmentHelper.getLevel(ModEnchantments.EXPERIENCING, stack);
             float probability = getExperienceDropProbability(level);
             if(level == 0 || world.getRandom().nextFloat() > probability)
                 return;

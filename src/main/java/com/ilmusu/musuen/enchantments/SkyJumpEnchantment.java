@@ -1,20 +1,15 @@
 package com.ilmusu.musuen.enchantments;
 
+import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.callbacks.LivingEntityAirJumpCallback;
 import com.ilmusu.musuen.callbacks.PlayerLandCallback;
 import com.ilmusu.musuen.client.particles.colored.ColoredParticleEffect;
-import com.ilmusu.musuen.mixins.interfaces._IEnchantmentLevels;
 import com.ilmusu.musuen.mixins.interfaces._IEntityPersistentNbt;
 import com.ilmusu.musuen.networking.messages.SkyJumpEffectMessage;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
 import net.fabricmc.fabric.api.entity.event.v1.EntityElytraEvents;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.EnchantmentTarget;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleEffect;
@@ -26,40 +21,13 @@ import net.minecraft.world.World;
 
 import java.awt.*;
 
-public class SkyJumpEnchantment extends Enchantment
+public class SkyJumpEnchantment
 {
     private static final String SKY_JUMPS_TAG = Resources.MOD_ID+".count";
 
-    public SkyJumpEnchantment(Rarity weight, int minLevel, int maxLevel)
-    {
-        super(weight, EnchantmentTarget.ARMOR_FEET, new EquipmentSlot[]{EquipmentSlot.FEET});
-        ((_IEnchantmentLevels)this).setConfigurationLevels(minLevel, maxLevel);
-    }
-
-    @Override
-    public int getMinLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMinLevel();
-    }
-
-    @Override
-    public int getMaxLevel()
-    {
-        return ((_IEnchantmentLevels)this).getConfigurationMaxLevel();
-    }
-
-    @Override
-    protected boolean canAccept(Enchantment other)
-    {
-        return !(other instanceof SkyJumpEnchantment) &&
-               !(other instanceof LongJumpEnchantment) &&
-               !(other == Enchantments.FEATHER_FALLING) &&
-                super.canAccept(other);
-    }
-
     protected static boolean canPerformAnotherSkyJump(PlayerEntity player)
     {
-        int level = EnchantmentHelper.getEquipmentLevel(ModEnchantments.SKY_JUMP, player);
+        int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.SKY_JUMP, player);
         if(level == 0)
             return false;
 
