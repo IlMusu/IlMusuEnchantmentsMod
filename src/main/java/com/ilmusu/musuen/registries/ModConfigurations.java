@@ -25,6 +25,7 @@ public class ModConfigurations
     public static class ModConfig
     {
         public static final String DEMONIC_ENCHANTING_ENABLED = "demonic_enchanting_enabled";
+        public static final String DEMONIC_ENCHANTING_BLOCKS = "demonic_enchanting_blocks";
         public static final String DEMONIC_DAMAGE_DEFAULT_CAMERA_TILT_DUMPER = "demonic_damage_default_camera_tilt_dumper";
         public static final String DEMONIC_DAMAGE_DEMONCTION_CAMERA_TILT_DUMPER = "demonic_damage_demonction_camera_tilt_dumper";
         public static final String VEIN_MINING_ENABLED_WHILE_SNEAKING = "vein_mining_enabled_while_sneaking";
@@ -51,6 +52,15 @@ public class ModConfigurations
             # the demonic enchantments will be obtained thought the enchanting table as vanilla enchantments.""",
             Object::toString,
             Boolean::parseBoolean);
+        MOD.setConfigIfAbsent(
+            ModConfig.DEMONIC_ENCHANTING_BLOCKS,
+            List.of(new Identifier("minecraft:wither_skeleton_skull"), new Identifier("minecraft:wither_skeleton_wall_skull")), """
+            # These are the blocks that must be placed around the enchanting table to enable the demonic enchanting.
+            # The blocks must be written inside the square brackets, separated by commas: the blocks ids can be
+            # found in game using the F3+H "Advanced Tooltips". Remember to include both the floor and wall variants.
+            # An example is the following: [minecraft:wither_skeleton_skull, minecraft:wither_skeleton_wall_skull]""",
+            ModConfigurations::listOfIdentifiersToString,
+            ModConfigurations::stringToListOfIdentifiers);
         MOD.setConfigIfAbsent(
             ModConfig.DEMONIC_DAMAGE_DEFAULT_CAMERA_TILT_DUMPER, 0.5F, """
             # When using Demonic Enchantments, the player is inflicted Demonic Damage and can be distracting because
@@ -136,6 +146,13 @@ public class ModConfigurations
     public static boolean isDemonicEnchantingEnabled()
     {
         return (boolean) MOD.getConfigValue(ModConfig.DEMONIC_ENCHANTING_ENABLED, null);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static boolean isDemonicEnchantingBlock(BlockState state)
+    {
+        List<Identifier> blocks = (List<Identifier>) MOD.getConfigValue(ModConfig.DEMONIC_ENCHANTING_BLOCKS, null);
+        return blocks.contains(Registry.BLOCK.getId(state.getBlock()));
     }
 
     public static float getDemonicDamageDefaultCameraDumping()
