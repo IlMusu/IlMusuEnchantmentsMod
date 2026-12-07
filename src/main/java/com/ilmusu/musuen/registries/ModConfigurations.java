@@ -7,6 +7,7 @@ import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.registry.Registry;
 
 import java.util.List;
@@ -31,6 +32,7 @@ public class ModConfigurations
         public static final String VEIN_MINING_HAS_WHITE_LIST = "vein_mining_has_white_list";
         public static final String VEIN_MINING_WHITE_LIST = "vein_mining_white_list";
         public static final String VEIN_MINING_TOOLS = "vein_mining_tools";
+        public static final String GLUTTONY_EFFICIENCY = "gluttony_efficiency";
     }
 
     public static final Configuration MOD = new Configuration(Resources.MOD_ID, "mod");
@@ -96,6 +98,14 @@ public class ModConfigurations
             # An example is the following: [pickaxe, axe, shovel, hoe]""",
             ModConfigurations::listOfStringsToString,
             ModConfigurations::stringToListOfStrings);
+        MOD.setConfigIfAbsent(
+            ModConfig.GLUTTONY_EFFICIENCY, 0.8F, """
+            # The gluttony enchantment eats food only when the missing hunger is at least this fraction of the
+            # hunger restored by the food, to avoid wasting too much food. Making this value smaller makes the
+            # enchantment eat earlier (wasting more food), making it bigger makes it wait longer.
+            # The value is clamped between 0.0 and 1.0.""",
+            Object::toString,
+            Float::parseFloat);
 
         // Loading the configuration for the enchantments from file
         ENCHANTMENTS.load();
@@ -136,6 +146,12 @@ public class ModConfigurations
     public static float getDemonicDamageDemonctionCameraDumping()
     {
         return (float) MOD.getConfigValue(ModConfig.DEMONIC_DAMAGE_DEMONCTION_CAMERA_TILT_DUMPER, null);
+    }
+
+    public static float getGluttonyEfficiency()
+    {
+        float efficiency = (float) MOD.getConfigValue(ModConfig.GLUTTONY_EFFICIENCY, null);
+        return MathHelper.clamp(efficiency, 0.0F, 1.0F);
     }
 
     public static boolean shouldEnableVeinMining(PlayerEntity player)
