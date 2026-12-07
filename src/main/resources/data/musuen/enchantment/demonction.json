@@ -1,10 +1,4 @@
 {
-  "fabric:load_conditions": [
-    {
-      "condition": "musuen:enchantment_enabled",
-      "enchantment": "demonction"
-    }
-  ],
   "description": {
     "translate": "enchantment.musuen.demonction"
   },

@@ -2,27 +2,18 @@ package com.ilmusu.musuen.registries;
 
 import com.ilmusu.musuen.Configuration;
 import com.ilmusu.musuen.Resources;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 
-import java.util.HashSet;
+import java.nio.file.Path;
 import java.util.List;
-import java.util.Set;
 
 public class ModConfigurations
 {
-    public static class EnchantmentsConfig
-    {
-        public static final String ENABLED = "enabled";
-        // These configurations were removed because they are defined by the data pack files of the enchantments
-        public static final String OBSOLETE_RARITY = "rarity";
-        public static final String OBSOLETE_MIN_LEVEL = "min_level";
-        public static final String OBSOLETE_MAX_LEVEL = "max_level";
-    }
-
     public static class ModConfig
     {
         public static final String DEMONIC_ENCHANTING_ENABLED = "demonic_enchanting_enabled";
@@ -39,8 +30,6 @@ public class ModConfigurations
     }
 
     public static final Configuration MOD = new Configuration(Resources.MOD_ID, "mod");
-    public static final Configuration ENCHANTMENTS = new Configuration(Resources.MOD_ID, "enchantments");
-    private static final Set<String> REGISTERED_ENCHANTMENTS = new HashSet<>();
 
 
     public static void load()
@@ -115,30 +104,14 @@ public class ModConfigurations
             Object::toString,
             Float::parseFloat);
 
-        // Loading the configuration for the enchantments from file
-        ENCHANTMENTS.load();
-    }
-
-    public static boolean registerEnchantmentConfig(String name)
-    {
-        // Warning about the configurations that are now handled through data packs
-        String dataPack = "the enchantment is now defined by the data pack file \"data/musuen/enchantment/"+name+".json\"";
-        for(String obsolete : List.of(EnchantmentsConfig.OBSOLETE_RARITY, EnchantmentsConfig.OBSOLETE_MIN_LEVEL, EnchantmentsConfig.OBSOLETE_MAX_LEVEL))
-            warnObsoleteConfig(ENCHANTMENTS, getEnchantmentConfigKey(name, obsolete), dataPack);
-
-        // Creating the key in any case
-        // Everything else (weight, anvil cost, levels, supported items) is defined by the data pack file of the enchantment
-        String enabledKey = getEnchantmentConfigKey(name, EnchantmentsConfig.ENABLED);
-        ENCHANTMENTS.setConfigIfAbsent(enabledKey, true, Object::toString, Boolean::parseBoolean);
-        REGISTERED_ENCHANTMENTS.add(name);
-        // Check if the enchantment is enabled
-        return isEnchantmentEnabled(name);
+        if(Path.of(FabricLoader.getInstance().getConfigDir()+"/"+Resources.MOD_ID, "enchantments.properties").toFile().exists())
+            Resources.LOGGER.warn("The configuration file \"enchantments.properties\" is not used anymore and has no effect: "+
+                "the enchantments can be modified or disabled with a data pack (see the README of the mod)");
     }
 
     public static void write()
     {
         MOD.writeConfigurationFile();
-        ENCHANTMENTS.writeConfigurationFile();
     }
 
     public static boolean isDemonicEnchantingEnabled()
@@ -197,24 +170,6 @@ public class ModConfigurations
         // The configuration is kept in the file so that the user does not lose its value
         if(configuration.hasConfig(key))
             Resources.LOGGER.warn("The configuration \""+key+"\" is not used anymore and has no effect: "+reason);
-    }
-
-    private static String getEnchantmentConfigKey(String enchantment, String config)
-    {
-        return enchantment+"."+config.toLowerCase();
-    }
-
-    public static boolean hasEnchantmentConfig(String enchantment)
-    {
-        return REGISTERED_ENCHANTMENTS.contains(enchantment);
-    }
-
-    public static boolean isEnchantmentEnabled(String enchantment)
-    {
-        if(!hasEnchantmentConfig(enchantment))
-            return false;
-        String enabledKey = getEnchantmentConfigKey(enchantment, EnchantmentsConfig.ENABLED);
-        return (boolean) ENCHANTMENTS.getConfigValue(enabledKey, Boolean::parseBoolean);
     }
 
     @SuppressWarnings("unchecked")

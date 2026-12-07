@@ -1,10 +1,4 @@
 {
-  "fabric:load_conditions": [
-    {
-      "condition": "musuen:enchantment_enabled",
-      "enchantment": "evolving"
-    }
-  ],
   "description": {
     "translate": "enchantment.musuen.evolving"
   },

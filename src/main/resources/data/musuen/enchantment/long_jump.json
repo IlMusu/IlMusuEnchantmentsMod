@@ -1,10 +1,4 @@
 {
-  "fabric:load_conditions": [
-    {
-      "condition": "musuen:enchantment_enabled",
-      "enchantment": "long_jump"
-    }
-  ],
   "description": {
     "translate": "enchantment.musuen.long_jump"
   },

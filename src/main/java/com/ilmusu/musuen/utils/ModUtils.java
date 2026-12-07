@@ -64,8 +64,6 @@ public class ModUtils
     //----------------------------------------------------- ITEMSTACK UTILS --------------------------------------------------
     //---------------------------------------------------------------------------------------------------------------------
 
-    // Since Minecraft 1.20.5 the items do not have NBT data anymore: the data that the mod stores on the items is
-    // saved inside the "minecraft:custom_data" component, which is also where the old NBT data is moved when updating
     public static NbtCompound getCustomNbt(ItemStack stack)
     {
         return stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt();

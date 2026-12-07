@@ -1,10 +1,4 @@
 {
-  "fabric:load_conditions": [
-    {
-      "condition": "musuen:enchantment_enabled",
-      "enchantment": "phasing"
-    }
-  ],
   "description": {
     "translate": "enchantment.musuen.phasing",
     "color": "dark_purple"

@@ -1,10 +1,4 @@
 {
-  "fabric:load_conditions": [
-    {
-      "condition": "musuen:enchantment_enabled",
-      "enchantment": "guillotining"
-    }
-  ],
   "description": {
     "translate": "enchantment.musuen.guillotining",
     "color": "dark_purple"

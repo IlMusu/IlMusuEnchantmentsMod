@@ -34,7 +34,6 @@ public class ModMessages
 
     public static void registerPayloads()
     {
-        // Since Minecraft 1.20.5 the payload types must be registered on both sides
         SERVER_BOUND.forEach(message -> PayloadTypeRegistry.playC2S().register(message.ID, message.createCodec()));
         CLIENT_BOUND.forEach(message -> PayloadTypeRegistry.playS2C().register(message.ID, message.createCodec()));
     }

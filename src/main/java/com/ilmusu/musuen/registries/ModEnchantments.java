@@ -2,16 +2,9 @@ package com.ilmusu.musuen.registries;
 
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.enchantments.*;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
-import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
-import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.registry.entry.RegistryEntry;
 import org.jetbrains.annotations.Nullable;
 
@@ -21,8 +14,6 @@ import java.util.function.Supplier;
 
 public class ModEnchantments
 {
-    // Since Minecraft 1.21 the enchantments are data driven: they are defined inside the data pack of the mod
-    // (data/musuen/enchantment) and the code can only reference them through their registry keys.
     public static final RegistryKey<Enchantment> LACERATION = key("laceration");
     public static final RegistryKey<Enchantment> SKEWERING = key("skewering");
     public static final RegistryKey<Enchantment> BERSERKER = key("berserker");
@@ -61,41 +52,39 @@ public class ModEnchantments
 
     public static void register()
     {
-        registerEnchantmentIfEnabled(LACERATION, LacerationEnchantment::new);
-        registerEnchantmentIfEnabled(SKEWERING, SkeweringEnchantment::new);
-        registerEnchantmentIfEnabled(BERSERKER, BerserkerEnchantment::new);
-        registerEnchantmentIfEnabled(UNEARTHING, UnearthingEnchantment::new);
-        registerEnchantmentIfEnabled(OVERCHARGED, OverchargeEnchantment::new);
-        registerEnchantmentIfEnabled(PHASING, PhasingEnchantment::new);
-        registerEnchantmentIfEnabled(GUILLOTINING, GuillotiningEnchantment::new);
-        registerEnchantmentIfEnabled(LONG_JUMP, LongJumpEnchantment::new);
-        registerEnchantmentIfEnabled(DEMONCTION, DemonctionEnchantment::new);
-        registerEnchantmentIfEnabled(REACHING, ReachingEnchantment::new);
-        registerEnchantmentIfEnabled(POCKETED, PocketedEnchantment::new);
-        registerEnchantmentIfEnabled(VEIN_MINER, VeinMinerEnchantment::new);
-        registerEnchantmentIfEnabled(ATTRACTION, AttractionEnchantment::new);
-        registerEnchantmentIfEnabled(METEORITY, MeteorityEnchantment::new);
-        registerEnchantmentIfEnabled(WINGSPAN, WingspanEnchantment::new);
-        registerEnchantmentIfEnabled(ALIGHTING, AlightingEnchantment::new);
-        registerEnchantmentIfEnabled(TELEKINESIS, TelekinesisEnchantment::new);
-        registerEnchantmentIfEnabled(SKY_JUMP, SkyJumpEnchantment::new);
-        registerEnchantmentIfEnabled(SKYHOOK, SkyhookEnchantment::new);
-        registerEnchantmentIfEnabled(REFLECTION, ReflectionEnchantment::new);
-        registerEnchantmentIfEnabled(SHOCKWAVE, ShockwaveEnchantment::new);
-        registerEnchantmentIfEnabled(COVERAGE, CoverageEnchantment::new);
-        registerEnchantmentIfEnabled(EVERLASTING, EverlastingEnchantment::new);
-        registerEnchantmentIfEnabled(ZERO_GRAVITY, ZeroGravityEnchantment::new);
-        registerEnchantmentIfEnabled(DREAMLIKE, DreamlikeEnchantment::new);
-        registerEnchantmentIfEnabled(GLUTTONY, GluttonyEnchantment::new);
-        registerEnchantmentIfEnabled(MULTI_ARROW, MultiArrowEnchantment::new);
-        registerEnchantmentIfEnabled(SCYTHING, ScythingEnchantment::new);
-        registerEnchantmentIfEnabled(EVOLVING, EvolvingEnchantment::new);
-        registerEnchantmentIfEnabled(EXPERIENCING, ExperiencingEnchantment::new);
-        //registerEnchantmentIfEnabled(CRITTING, CritterEnchantment::new);
-        registerEnchantmentIfEnabled(COLOSSUS, ColossusEnchantment::new);
+        registerEnchantment(LACERATION, LacerationEnchantment::new);
+        registerEnchantment(SKEWERING, SkeweringEnchantment::new);
+        registerEnchantment(BERSERKER, BerserkerEnchantment::new);
+        registerEnchantment(UNEARTHING, UnearthingEnchantment::new);
+        registerEnchantment(OVERCHARGED, OverchargeEnchantment::new);
+        registerEnchantment(PHASING, PhasingEnchantment::new);
+        registerEnchantment(GUILLOTINING, GuillotiningEnchantment::new);
+        registerEnchantment(LONG_JUMP, LongJumpEnchantment::new);
+        registerEnchantment(DEMONCTION, DemonctionEnchantment::new);
+        registerEnchantment(REACHING, ReachingEnchantment::new);
+        registerEnchantment(POCKETED, PocketedEnchantment::new);
+        registerEnchantment(VEIN_MINER, VeinMinerEnchantment::new);
+        registerEnchantment(ATTRACTION, AttractionEnchantment::new);
+        registerEnchantment(METEORITY, MeteorityEnchantment::new);
+        registerEnchantment(WINGSPAN, WingspanEnchantment::new);
+        registerEnchantment(ALIGHTING, AlightingEnchantment::new);
+        registerEnchantment(TELEKINESIS, TelekinesisEnchantment::new);
+        registerEnchantment(SKY_JUMP, SkyJumpEnchantment::new);
+        registerEnchantment(SKYHOOK, SkyhookEnchantment::new);
+        registerEnchantment(REFLECTION, ReflectionEnchantment::new);
+        registerEnchantment(SHOCKWAVE, ShockwaveEnchantment::new);
+        registerEnchantment(COVERAGE, CoverageEnchantment::new);
+        registerEnchantment(EVERLASTING, EverlastingEnchantment::new);
+        registerEnchantment(ZERO_GRAVITY, ZeroGravityEnchantment::new);
+        registerEnchantment(DREAMLIKE, DreamlikeEnchantment::new);
+        registerEnchantment(GLUTTONY, GluttonyEnchantment::new);
+        registerEnchantment(MULTI_ARROW, MultiArrowEnchantment::new);
+        registerEnchantment(SCYTHING, ScythingEnchantment::new);
+        registerEnchantment(EVOLVING, EvolvingEnchantment::new);
+        registerEnchantment(EXPERIENCING, ExperiencingEnchantment::new);
+        //registerEnchantment(CRITTING, CritterEnchantment::new);
+        registerEnchantment(COLOSSUS, ColossusEnchantment::new);
 
-        // The enchantments which are disabled in the configuration are not loaded from the data pack
-        ResourceConditions.register(EnchantmentEnabledCondition.TYPE);
     }
 
     private static RegistryKey<Enchantment> key(String name)
@@ -103,13 +92,8 @@ public class ModEnchantments
         return RegistryKey.of(RegistryKeys.ENCHANTMENT, Resources.identifier(name));
     }
 
-    private static void registerEnchantmentIfEnabled(RegistryKey<Enchantment> key, Supplier<Object> constructor)
+    private static void registerEnchantment(RegistryKey<Enchantment> key, Supplier<Object> constructor)
     {
-        // Registering the configs and checking if enabled
-        String name = key.getValue().getPath();
-        if(!ModConfigurations.registerEnchantmentConfig(name))
-            return;
-
         // Creating the enchantment logic, which also registers all the callbacks it needs
         Object logic = constructor.get();
         if(logic instanceof _IEnchantmentExtensions extensions)
@@ -121,27 +105,4 @@ public class ModEnchantments
     {
         return enchantment.getKey().map(EXTENSIONS::get).orElse(null);
     }
-
-    public record EnchantmentEnabledCondition(String enchantment) implements ResourceCondition
-    {
-        public static final MapCodec<EnchantmentEnabledCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            Codec.STRING.fieldOf("enchantment").forGetter(EnchantmentEnabledCondition::enchantment)
-        ).apply(instance, EnchantmentEnabledCondition::new));
-
-        public static final ResourceConditionType<EnchantmentEnabledCondition> TYPE =
-            ResourceConditionType.create(Resources.identifier("enchantment_enabled"), CODEC);
-
-        @Override
-        public ResourceConditionType<?> getType()
-        {
-            return TYPE;
-        }
-
-        @Override
-        public boolean test(@Nullable RegistryWrapper.WrapperLookup registryLookup)
-        {
-            return ModConfigurations.isEnchantmentEnabled(this.enchantment);
-        }
-    }
-
 }
