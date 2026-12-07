@@ -1,8 +1,7 @@
 package com.ilmusu.musuen.mixins.interfaces;
 
-import net.minecraft.block.Block;
+import com.ilmusu.musuen.registries.ModConfigurations;
 import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.List;
@@ -13,9 +12,8 @@ public interface _IDemonicEnchantmentScreenHandler
 
     boolean hasDemonicEnchantment(int slot);
 
-    static boolean isValidSkull(BlockState state)
+    static boolean isDemonicEnchantingBlock(BlockState state)
     {
-        Block block = state.getBlock();
-        return block == Blocks.WITHER_SKELETON_SKULL || block == Blocks.WITHER_SKELETON_WALL_SKULL;
+        return ModConfigurations.isDemonicEnchantingBlock(state);
     }
 }
