@@ -8,11 +8,7 @@ There is a configuration for the mod at the following path:
 [minecraft_folder]/config/musuen/mod.properties
 ```
 
-It is possible to disable the enchantments and modify the min and max levels singularly.  
-This mod provides a configuration file for the enchantments located at the following path:  
-```bash
-[minecraft_folder]/config/musuen/enchantments.properties
-```
+Since Minecraft 1.21 the <b>enchantments are data driven</b>. Because of this, they are not in the configuration anymore. Instead, they can be disabled and their rarity, max level and the items they can be applied to can be changed with a data pack (examples can be found [here](#customizing-the-enchantments-with-a-data-pack)).
 
 ## DEMONIC ENCHANTING
 The demonic enchanting mechanic can be triggered by placing <b>three Wither Skeleton Skulls</b> (increasing the number of skulls increases the demonic enchantments probability), around the enchanting table as shown in the following images. Only after the skulls are placed correctly, red glyph particles start to move from the skulls to the enchanting table.
@@ -732,3 +728,86 @@ At level 3, it performs 6.0x the base damage of the sword. <br />
   
 This enchantment <b>can be applied to</b>:  
 1. Sword
+
+## CUSTOMIZING THE ENCHANTMENTS WITH A DATA PACK
+Since Minecraft 1.21 the enchantments are defined by data pack files. The files of this mod are located inside the mod jar at:
+```bash
+data/musuen/enchantment/[enchantment_name].json
+```
+
+Among other values, each file defines:
+1. <b>weight</b>: how likely the enchantment is to be chosen in the enchanting table and in loot (1 = very rare, 2 = rare, 5 = uncommon, 10 = common)  
+2. <b>anvil_cost</b>: the cost of the enchantment when using the anvil (8 = very rare, 4 = rare, 2 = uncommon, 1 = common)  
+3. <b>max_level</b>: the maximum level of the enchantment  
+4. <b>supported_items</b>: the items (or item tag) the enchantment can be applied to  
+
+To change these values, create a data pack with the following structure:
+```bash
+[world_folder]/datapacks/my_enchantment_tweaks/
+├── pack.mcmeta
+└── data/musuen/enchantment/reflection.json
+```
+
+The <b>pack.mcmeta</b> file contains the description of the data pack (see [here](https://minecraft.wiki/w/Pack_format) for the correct pack format for each Minecraft version):
+```json
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "My enchantment tweaks"
+  }
+}
+```
+
+The enchantment file must be a <b>complete copy</b> of the original file from the mod jar, with the values changed. For example, this makes the Reflection Enchantment rare and with a maximum level of 5:
+```json
+{
+  "description": {
+    "translate": "enchantment.musuen.reflection"
+  },
+  "supported_items": "#musuen:enchantable/shield",
+  "weight": 2,
+  "max_level": 5,
+  "min_cost": {
+    "base": 11,
+    "per_level_above_first": 10
+  },
+  "max_cost": {
+    "base": 16,
+    "per_level_above_first": 10
+  },
+  "anvil_cost": 4,
+  "slots": [
+    "hand"
+  ],
+  "effects": {}
+}
+```
+To disable an enchantment, place a file with the same name in the data pack containing only a load condition that is never satisfied. For example, this disables the Berserker Enchantment (<b>data/musuen/enchantment/berserker.json</b>):
+```json
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:not",
+      "value": {
+        "condition": "fabric:true"
+      }
+    }
+  ]
+}
+```
+
+The items that can be enchanted are defined by the item tags in <b>data/musuen/tags/item/enchantable/</b>. For example, the tools that can be enchanted with the Vein Miner Enchantment are defined by <b>data/musuen/tags/item/enchantable/vein_miner.json</b>. This file restricts it to pickaxes and axes: setting <b>"replace"</b> to <b>true</b> replaces the default tools, while setting it to <b>false</b> adds the listed items to them:
+```json
+{
+  "replace": true,
+  "values": [
+    "#minecraft:pickaxes",
+    "#minecraft:axes"
+  ]
+}
+```
+
+A few things to keep in mind:
+1. The folder is named <b>enchantment</b> (singular): the old name <b>enchantments</b> is ignored.  
+2. The enchantments are loaded only when the world is loaded: after changing an enchantment file, exit and re-enter the world (or restart the server). The <b>/reload</b> command is enough only for changes to the tags.  
+3. The data pack applies only to the world it is placed in. New worlds can use it by adding it with the <b>Data Packs</b> button when creating the world.  
