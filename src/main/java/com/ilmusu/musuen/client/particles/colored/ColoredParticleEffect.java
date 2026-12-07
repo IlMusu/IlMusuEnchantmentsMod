@@ -6,15 +6,14 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleType;
-
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import java.awt.*;
 
-public class ColoredParticleEffect implements ParticleEffect
+public class ColoredParticleEffect implements ParticleOptions
 {
 	public static final MapCodec<ColoredParticleEffect> CODEC = RecordCodecBuilder.mapCodec((builder) -> builder.group(
 			Codec.FLOAT.fieldOf("r").forGetter((data) -> data.red),
@@ -26,7 +25,7 @@ public class ColoredParticleEffect implements ParticleEffect
 			Codec.INT.fieldOf("life").forGetter((data) -> data.life))
 			.apply(builder, (r, g, b, a, s, gr, l) -> new ColoredParticleEffect(r, g, b, a).size(s).life(l).gravity(gr)));
 
-	public static final PacketCodec<RegistryByteBuf, ColoredParticleEffect> PACKET_CODEC = PacketCodec.of(
+	public static final StreamCodec<RegistryFriendlyByteBuf, ColoredParticleEffect> PACKET_CODEC = StreamCodec.ofMember(
 		(effect, buffer) -> effect.write(buffer),
 		(buffer) ->
 		{
@@ -88,7 +87,7 @@ public class ColoredParticleEffect implements ParticleEffect
 	{
 		return ModParticles.COLORED;
 	}
-	public void write(PacketByteBuf buffer)
+	public void write(FriendlyByteBuf buffer)
 	{
 		buffer.writeFloat(this.red);
 		buffer.writeFloat(this.green);

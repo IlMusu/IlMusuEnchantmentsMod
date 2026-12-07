@@ -2,9 +2,9 @@ package com.ilmusu.musuen.callbacks;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 public interface PlayerItemUseCallback
 {
@@ -15,5 +15,5 @@ public interface PlayerItemUseCallback
                     listener.handler(player, hand, stack);
             });
 
-    void handler(PlayerEntity player, Hand hand, ItemStack stack);
+    void handler(Player player, InteractionHand hand, ItemStack stack);
 }

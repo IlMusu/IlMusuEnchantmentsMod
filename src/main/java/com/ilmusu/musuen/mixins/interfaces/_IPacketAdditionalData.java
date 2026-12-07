@@ -1,8 +1,8 @@
 package com.ilmusu.musuen.mixins.interfaces;
 
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 
 public interface _IPacketAdditionalData
 {
-    NbtCompound getAdditionalData();
+    CompoundTag getAdditionalData();
 }

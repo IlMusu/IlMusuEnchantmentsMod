@@ -2,9 +2,9 @@ package com.ilmusu.musuen.callbacks;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 public interface PlayerBreakSpeedCallback
 {
@@ -17,5 +17,5 @@ public interface PlayerBreakSpeedCallback
                 return multiplier;
             });
 
-    float handler(PlayerEntity player, ItemStack stack, BlockPos pos);
+    float handler(Player player, ItemStack stack, BlockPos pos);
 }

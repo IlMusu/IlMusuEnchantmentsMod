@@ -4,14 +4,15 @@ import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.callbacks.PlayerTickCallback;
 import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.registries.ModEnchantments;
-import net.minecraft.entity.attribute.EntityAttributeInstance;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.attribute.EntityAttributeModifier.Operation;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.TridentItem;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TridentItem;
 
 public class ReachingEnchantment implements _IEnchantmentExtensions
 {
@@ -25,23 +26,23 @@ public class ReachingEnchantment implements _IEnchantmentExtensions
 
     public static boolean shouldIncreaseAttackRange(ItemStack stack)
     {
-        return stack.getItem() instanceof SwordItem || stack.getItem() instanceof TridentItem;
+        return stack.is(ItemTags.SWORDS) || stack.is(Items.MACE) || stack.getItem() instanceof TridentItem;
     }
 
-    public static EntityAttributeModifier modifierForAdditionalReach(float reach)
+    public static AttributeModifier modifierForAdditionalReach(float reach)
     {
-        return new EntityAttributeModifier(REACHING_ENCHANTMENT_ID, reach, Operation.ADD_VALUE);
+        return new AttributeModifier(REACHING_ENCHANTMENT_ID, reach, Operation.ADD_VALUE);
     }
 
     static
     {
         PlayerTickCallback.BEFORE.register((player ->
         {
-            ItemStack stack = player.getMainHandStack();
+            ItemStack stack = player.getMainHandItem();
 
             // Removing the attributes so that can be reapplied
-            EntityAttributeInstance reachAttribute = player.getAttributeInstance(EntityAttributes.PLAYER_BLOCK_INTERACTION_RANGE);
-            EntityAttributeInstance rangeAttribute = player.getAttributeInstance(EntityAttributes.PLAYER_ENTITY_INTERACTION_RANGE);
+            AttributeInstance reachAttribute = player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE);
+            AttributeInstance rangeAttribute = player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
             if(reachAttribute == null || rangeAttribute == null)
                 return;
 
@@ -56,9 +57,9 @@ public class ReachingEnchantment implements _IEnchantmentExtensions
                 return;
 
             if(shouldIncreaseReach(stack))
-                reachAttribute.addTemporaryModifier(ReachingEnchantment.modifierForAdditionalReach(additionalReach));
+                reachAttribute.addTransientModifier(ReachingEnchantment.modifierForAdditionalReach(additionalReach));
             if(shouldIncreaseAttackRange(stack))
-                rangeAttribute.addTemporaryModifier(ReachingEnchantment.modifierForAdditionalReach(additionalReach));
+                rangeAttribute.addTransientModifier(ReachingEnchantment.modifierForAdditionalReach(additionalReach));
         }));
     }
 }

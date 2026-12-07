@@ -2,9 +2,9 @@ package com.ilmusu.musuen.callbacks;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.entity.Entity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 
 public interface PlayerAttackCallback
 {
@@ -22,5 +22,5 @@ public interface PlayerAttackCallback
                     listener.handler(owner, stack, entity, hand);
             });
 
-    void handler(Entity owner, ItemStack stack, Entity entity, Hand hand);
+    void handler(Entity owner, ItemStack stack, Entity entity, InteractionHand hand);
 }

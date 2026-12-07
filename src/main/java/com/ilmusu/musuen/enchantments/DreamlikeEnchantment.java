@@ -16,7 +16,7 @@ public class DreamlikeEnchantment
                 return 1.0F;
 
             // Reducing the insomnia amount with a percentage at a given level
-            int maxLevel = ModEnchantmentHelper.getMaxLevel(player.getWorld(), ModEnchantments.DREAMLIKE);
+            int maxLevel = ModEnchantmentHelper.getMaxLevel(player.level(), ModEnchantments.DREAMLIKE);
             return new ModUtils.Linear(0.0F, 1.0F, maxLevel, 0.0F).of(level);
         });
     }

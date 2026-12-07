@@ -2,7 +2,7 @@
   "description": {
     "translate": "enchantment.musuen.scything"
   },
-  "supported_items": "#musuen:enchantable/hoe",
+  "supported_items": "#minecraft:hoes",
   "weight": 2,
   "max_level": 3,
   "min_cost": {

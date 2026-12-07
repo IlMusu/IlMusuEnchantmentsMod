@@ -1,10 +1,10 @@
 package com.ilmusu.musuen.entities.utils;
 
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 
 public interface _IAdditionalSpawnData
 {
-    NbtCompound writeSpawnData(NbtCompound nbt);
+    CompoundTag writeSpawnData(CompoundTag nbt);
 
-    void readSpawnData(NbtCompound nbt);
+    void readSpawnData(CompoundTag nbt);
 }

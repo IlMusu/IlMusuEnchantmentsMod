@@ -1,26 +1,37 @@
 package com.ilmusu.musuen.utils;
 
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.NbtComponent;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.util.Prediction;
 import java.util.function.Consumer;
 
 import com.ilmusu.musuen.mixins.mixin.AccessorClientPlayerInteractionManager;
 import com.ilmusu.musuen.mixins.mixin.AccessorServerPlayerInteractionManager;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerInteractionManager;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.World;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import java.awt.*;
 
 public class ModUtils
@@ -64,63 +75,87 @@ public class ModUtils
     //----------------------------------------------------- ITEMSTACK UTILS --------------------------------------------------
     //---------------------------------------------------------------------------------------------------------------------
 
-    public static NbtCompound getCustomNbt(ItemStack stack)
+    public static List<ItemStack> getArmorStacks(LivingEntity entity)
     {
-        return stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt();
+        List<ItemStack> stacks = new ArrayList<>();
+        for(EquipmentSlot slot : EquipmentSlotGroup.ARMOR)
+            stacks.add(entity.getItemBySlot(slot));
+        return stacks;
+    }
+
+    public static void playNotifySound(Player player, SoundEvent sound, SoundSource source, float volume, float pitch)
+    {
+        // The sound is sent only to the player
+        if(!(player instanceof ServerPlayer serverPlayer)) return;
+        serverPlayer.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound),
+            source, player.getX(), player.getY(), player.getZ(), volume, pitch, player.getRandom().nextLong()));
+    }
+
+    public static boolean blocksMotion(BlockState state)
+    {
+        return !state.is(Blocks.COBWEB) && !state.is(Blocks.BAMBOO_SAPLING) && state.isSolid();
+    }
+
+    public static boolean isDiggerTool(ItemStack stack)
+    {
+        return stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.AXES) || stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.HOES);
+    }
+
+    public static CompoundTag getCustomNbt(ItemStack stack)
+    {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     }
 
     public static boolean hasCustomNbt(ItemStack stack, String key)
     {
-        return stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).contains(key);
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().contains(key);
     }
 
-    @SuppressWarnings("deprecation")
     public static float getCustomFloat(ItemStack stack, String key)
     {
-        return stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).getNbt().getFloat(key);
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getFloatOr(key, 0.0F);
     }
 
-    @SuppressWarnings("deprecation")
     public static boolean getCustomBoolean(ItemStack stack, String key)
     {
-        return stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).getNbt().getBoolean(key);
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getBooleanOr(key, false);
     }
 
-    public static void updateCustomNbt(ItemStack stack, Consumer<NbtCompound> updater)
+    public static void updateCustomNbt(ItemStack stack, Consumer<CompoundTag> updater)
     {
-        NbtComponent.set(DataComponentTypes.CUSTOM_DATA, stack, updater);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, updater);
     }
 
     public static void removeCustomNbt(ItemStack stack, String key)
     {
         if(hasCustomNbt(stack, key))
-            NbtComponent.set(DataComponentTypes.CUSTOM_DATA, stack, nbt -> nbt.remove(key));
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, nbt -> nbt.remove(key));
     }
 
-    public static void mergeStackOrDrop(ItemStack stack, PlayerEntity player)
+    public static void mergeStackOrDrop(ItemStack stack, Player player)
     {
-        if(!player.giveItemStack(stack))
-            player.dropItem(stack, true);
+        if(!player.addItem(stack))
+            player.drop(stack, false, Prediction.SERVER_ONLY);
     }
 
     // ### RANDOM UTILITIES ############################################################################
 
-    public static double range(Random rand, double min, double max)
+    public static double range(RandomSource rand, double min, double max)
     {
         return min + rand.nextDouble()*(max - min);
     }
 
-    public static float range(Random rand, float min, float max)
+    public static float range(RandomSource rand, float min, float max)
     {
         return min + rand.nextFloat()*(max - min);
     }
 
-    public static int range(Random rand, int min, int max)
+    public static int range(RandomSource rand, int min, int max)
     {
         return min + rand.nextInt(max - min);
     }
 
-    public static Color randomizeColor(Random random, Color color, int amount)
+    public static Color randomizeColor(RandomSource random, Color color, int amount)
     {
         int red = color.getRed() + range(random, -amount, amount);
         int green = color.getGreen() + range(random, -amount, amount);
@@ -128,33 +163,33 @@ public class ModUtils
         return new Color(clamp(0, red, 255), clamp(0, green, 255), clamp(0, blue, 255));
     }
 
-    public static Vec3d randomInSphere(Random rand)
+    public static Vec3 randomInSphere(RandomSource rand)
     {
-        return Vec3d.fromPolar(rand.nextFloat()*360, rand.nextFloat()*360);
+        return Vec3.directionFromRotation(rand.nextFloat()*360, rand.nextFloat()*360);
     }
 
-    public static Vec3d randomInCircle(Random rand)
+    public static Vec3 randomInCircle(RandomSource rand)
     {
-        return Vec3d.fromPolar(0, rand.nextFloat()*360);
+        return Vec3.directionFromRotation(0, rand.nextFloat()*360);
     }
 
-    public static Vec3d randomInCircle(Random rand, float maxLength)
+    public static Vec3 randomInCircle(RandomSource rand, float maxLength)
     {
-        return randomInCircle(rand).multiply(rand.nextFloat()*maxLength);
+        return randomInCircle(rand).scale(rand.nextFloat()*maxLength);
     }
 
     // ### PLAYER UTILITIES ############################################################################
 
-    public static BlockPos getCurrentMiningPos(PlayerEntity player)
+    public static BlockPos getCurrentMiningPos(Player player)
     {
-        if(player.getWorld().isClient)
+        if(player.level().isClientSide())
             return getCurrentMiningPosClient();
-        return getCurrentMiningPosServer((ServerPlayerEntity) player);
+        return getCurrentMiningPosServer((ServerPlayer) player);
     }
 
-    private static BlockPos getCurrentMiningPosServer(ServerPlayerEntity player)
+    private static BlockPos getCurrentMiningPosServer(ServerPlayer player)
     {
-        AccessorServerPlayerInteractionManager manager = (AccessorServerPlayerInteractionManager)player.interactionManager;
+        AccessorServerPlayerInteractionManager manager = (AccessorServerPlayerInteractionManager)player.gameMode;
         return manager.isMining() ? manager.getCurrentMiningPos() : null;
     }
 
@@ -162,26 +197,26 @@ public class ModUtils
     @SuppressWarnings("DataFlowIssue")
     private static BlockPos getCurrentMiningPosClient()
     {
-        ClientPlayerInteractionManager manager = MinecraftClient.getInstance().interactionManager;
+        MultiPlayerGameMode manager = Minecraft.getInstance().gameMode;
         AccessorClientPlayerInteractionManager accessor = (AccessorClientPlayerInteractionManager)manager;
-        return manager.isBreakingBlock() ? accessor.getCurrentMiningPos() : null;
+        return manager.isDestroying() ? accessor.getCurrentMiningPos() : null;
     }
 
-    public static int findInInventory(PlayerEntity player, Item item)
+    public static int findInInventory(Player player, Item item)
     {
-        for(int i=0; i<player.getInventory().size(); ++i)
-            if(player.getInventory().getStack(i).getItem() == item)
+        for(int i=0; i<player.getInventory().getContainerSize(); ++i)
+            if(player.getInventory().getItem(i).getItem() == item)
                 return i;
         return -1;
     }
 
-    public static void tryBreakBlockIfSuitable(World world, PlayerEntity player, ItemStack tool, BlockPos pos)
+    public static void tryBreakBlockIfSuitable(Level world, Player player, ItemStack tool, BlockPos pos)
     {
         BlockState blockState = world.getBlockState(pos);
-        if(!tool.isSuitableFor(blockState))
+        if(!tool.isCorrectToolForDrops(blockState))
             return;
 
         // Using the minecraft logic for breaking the item
-        ((ServerPlayerEntity)player).interactionManager.tryBreakBlock(pos);
+        ((ServerPlayer)player).gameMode.destroyBlock(pos);
     }
 }

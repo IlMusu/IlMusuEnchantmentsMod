@@ -1,7 +1,7 @@
 package com.ilmusu.musuen.mixins.interfaces;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 
 public interface _IModDamageSources

@@ -1,19 +1,19 @@
 package com.ilmusu.musuen.utils.raycasting;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-
+import com.ilmusu.musuen.utils.ModUtils;
 import java.util.function.Function;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 @SuppressWarnings("unused")
 public class ModRaycast
 {
-    public static HitResult raycast(World world, Vec3d start, Vec3d direction, float range, Function<Object, Boolean> filter)
+    public static HitResult raycast(Level world, Vec3 start, Vec3 direction, float range, Function<Object, Boolean> filter)
     {
         RayStepper stepper = new RayStepper(start, direction, 0.1F, range);
         while(stepper.stepForward())
@@ -32,10 +32,10 @@ public class ModRaycast
 
     public static HitResult raycast(LivingEntity entity, float range, Function<Object, Boolean> filter)
     {
-        return raycast(entity.getWorld(), computeStart(entity), entity.getRotationVector(), range, filter);
+        return raycast(entity.level(), computeStart(entity), entity.getLookAngle(), range, filter);
     }
 
-    public static BlockHitResult raycastBlock(World world, Vec3d start, Vec3d direction, float range, Function<Object, Boolean> filter)
+    public static BlockHitResult raycastBlock(Level world, Vec3 start, Vec3 direction, float range, Function<Object, Boolean> filter)
     {
         RayStepper stepper = new RayStepper(start, direction, 0.1F, range);
         while(stepper.stepForward())
@@ -51,14 +51,14 @@ public class ModRaycast
     public static BlockHitResult raycastBlock(LivingEntity entity, float from, float range)
     {
         // Adjusting the start pos with the value of "from"
-        Vec3d direction = entity.getRotationVector();
-        Vec3d start = computeStart(entity).add(direction.multiply(from));
+        Vec3 direction = entity.getLookAngle();
+        Vec3 start = computeStart(entity).add(direction.scale(from));
         // The selector for the block
-        Function<Object, Boolean> filter = (state) -> ((BlockState)state).blocksMovement();
-        return raycastBlock(entity.getWorld(), start, direction, range, filter);
+        Function<Object, Boolean> filter = (state) -> ModUtils.blocksMotion((BlockState)state);
+        return raycastBlock(entity.level(), start, direction, range, filter);
     }
 
-    public static BlockHitResult raycastFullBlock(World world, Vec3d start, Vec3d direction, float range, Function<Object, Boolean> filter)
+    public static BlockHitResult raycastFullBlock(Level world, Vec3 start, Vec3 direction, float range, Function<Object, Boolean> filter)
     {
         RayStepper stepper = new RayStepper(start, direction, 0.1F, range);
         while(stepper.stepForward())
@@ -74,14 +74,14 @@ public class ModRaycast
     public static BlockHitResult raycastFullBlock(LivingEntity entity, float from, float range)
     {
         // Adjusting the start pos with the value of "from"
-        Vec3d direction = entity.getRotationVector();
-        Vec3d start = computeStart(entity).add(direction.multiply(from));
+        Vec3 direction = entity.getLookAngle();
+        Vec3 start = computeStart(entity).add(direction.scale(from));
         // The selector for the block
-        Function<Object, Boolean> filter = (state) -> ((BlockState)state).blocksMovement();
-        return raycastFullBlock(entity.getWorld(), start, direction, range, filter);
+        Function<Object, Boolean> filter = (state) -> ModUtils.blocksMotion((BlockState)state);
+        return raycastFullBlock(entity.level(), start, direction, range, filter);
     }
 
-    public static HitResult raycastBox(World word, Vec3d start, Vec3d direction, float range, Box box)
+    public static HitResult raycastBox(Level word, Vec3 start, Vec3 direction, float range, AABB box)
     {
         RayStepper stepper = new RayStepper(start, direction, 0.1F, range);
         while(stepper.stepForward())
@@ -94,23 +94,23 @@ public class ModRaycast
         return null;
     }
 
-    public static HitResult raycastBox(LivingEntity entity, Box box, float from, float range)
+    public static HitResult raycastBox(LivingEntity entity, AABB box, float from, float range)
     {
         // Adjusting the start pos with the value of "from"
-        Vec3d direction = entity.getRotationVector();
-        Vec3d start = computeStart(entity).add(direction.multiply(from));
+        Vec3 direction = entity.getLookAngle();
+        Vec3 start = computeStart(entity).add(direction.scale(from));
         // The selector for the block
-        box = box.offset(0, -entity.getEyeHeight(entity.getPose()), 0);
-        return raycastBox(entity.getWorld(), start, direction, range, box);
+        box = box.move(0, -entity.getEyeHeight(entity.getPose()), 0);
+        return raycastBox(entity.level(), start, direction, range, box);
     }
 
-    public static Vec3d computeStart(LivingEntity entity)
+    public static Vec3 computeStart(LivingEntity entity)
     {
-        return entity.getPos().add(0, entity.getEyeHeight(entity.getPose()), 0);
+        return entity.position().add(0, entity.getEyeHeight(entity.getPose()), 0);
     }
 
     public static float computeTravelDistance(LivingEntity entity, HitResult raycast)
     {
-        return (float) computeStart(entity).distanceTo(raycast.getPos());
+        return (float) computeStart(entity).distanceTo(raycast.getLocation());
     }
 }

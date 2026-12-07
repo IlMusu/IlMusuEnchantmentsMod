@@ -3,13 +3,13 @@ package com.ilmusu.musuen.enchantments;
 import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.callbacks.PlayerTickCallback;
 import com.ilmusu.musuen.registries.ModEnchantments;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class AttractionEnchantment
 {
@@ -17,7 +17,7 @@ public class AttractionEnchantment
     {
         PlayerTickCallback.AFTER.register((player ->
         {
-            if(player.getWorld().isClient)
+            if(player.level().isClientSide())
                 return;
 
             int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.ATTRACTION, player);
@@ -26,21 +26,21 @@ public class AttractionEnchantment
 
             // Computing the attraction radius
             int radius = level*2;
-            Box box = Box.from(player.getPos()).expand(radius);
+            AABB box = AABB.unitCubeFromLowerCorner(player.position()).inflate(radius);
 
             // Getting item and experience orb entities to attract them toward the player
             List<Entity> entities = new ArrayList<>();
-            entities.addAll(player.getWorld().getEntitiesByType(EntityType.ITEM, box, item -> true));
-            entities.addAll(player.getWorld().getEntitiesByType(EntityType.EXPERIENCE_ORB, box, item -> true));
+            entities.addAll(player.level().getEntities(EntityTypes.ITEM, box, item -> true));
+            entities.addAll(player.level().getEntities(EntityTypes.EXPERIENCE_ORB, box, item -> true));
 
             // Attracting the entities toward the player
             entities.forEach(item ->
             {
                 // Moving entity and updating on client
-                Vec3d vec = player.getPos().subtract(item.getPos()).normalize();
-                Vec3d delta = item.getVelocity();
-                item.setVelocity(delta.add(vec.multiply(0.03F)));
-                item.velocityModified = true;
+                Vec3 vec = player.position().subtract(item.position()).normalize();
+                Vec3 delta = item.getDeltaMovement();
+                item.setDeltaMovement(delta.add(vec.scale(0.03F)));
+                item.syncVelocity = true;
             });
         }));
     }

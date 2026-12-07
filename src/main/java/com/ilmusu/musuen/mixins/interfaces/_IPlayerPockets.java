@@ -1,12 +1,12 @@
 package com.ilmusu.musuen.mixins.interfaces;
 
-import net.minecraft.inventory.Inventory;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.world.World;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.level.Level;
 
 public interface _IPlayerPockets
 {
-    Inventory getPockets();
+    Container getPockets();
 
     int getPocketLevel();
 
@@ -16,7 +16,7 @@ public interface _IPlayerPockets
 
     void clone(_IPlayerPockets other);
 
-    void updatePocketsLevel(World world, int pocketsLevel);
+    void updatePocketsLevel(Level world, int pocketsLevel);
 
     void updatePocketSlot(PocketSlot slot);
 
@@ -26,13 +26,13 @@ public interface _IPlayerPockets
         public boolean isRecipeBookOpen = false;
         public boolean arePocketsOpen = false;
 
-        public PocketSlot(Inventory inventory, int index, int x, int y)
+        public PocketSlot(Container inventory, int index, int x, int y)
         {
             super(inventory, index, x, y);
         }
 
         @Override
-        public boolean isEnabled()
+        public boolean isActive()
         {
             return !this.isRecipeBookOpen && this.arePocketsOpen && this.enabled;
         }

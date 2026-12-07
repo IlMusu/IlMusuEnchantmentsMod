@@ -1,6 +1,6 @@
 package com.ilmusu.musuen.mixins.interfaces;
 
-import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.world.damagesource.DamageSource;
 
 public interface _IEntityDeathSource
 {

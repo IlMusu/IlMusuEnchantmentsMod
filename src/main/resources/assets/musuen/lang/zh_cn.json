@@ -80,7 +80,9 @@
   "death.attack.colossus": "%1$s被%2$s刺穿",
 
   "key.musuen.phasing_enchantment": "移相附魔能力",
+  "key.musuen.colossus_enchantment": "巨像附魔能力",
   "key.musuen.shockwave_enchantment": "震波附魔能力",
+  "key.category.musuen.keybindings": "IlMusu's Enchantments",
 
   "musuen.subtitle.entity.living.elytra_wing_flap": "滑翔翼振翅",
   "musuen.subtitle.entity.living.stomach_rumble": "胃蠕动声",

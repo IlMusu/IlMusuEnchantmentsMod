@@ -1,7 +1,7 @@
 package com.ilmusu.musuen.networking.messages;
 
 import com.ilmusu.musuen.enchantments.PhasingEnchantment;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 
 public class PhasingKeyBindingMessage extends _KeyBindingMessage
 {
@@ -16,7 +16,7 @@ public class PhasingKeyBindingMessage extends _KeyBindingMessage
     }
 
     @Override
-    public void handle(PlayerEntity player)
+    public void handle(Player player)
     {
         PhasingEnchantment.onPhasingKeyBindingPress(player, this.modifiers);
     }

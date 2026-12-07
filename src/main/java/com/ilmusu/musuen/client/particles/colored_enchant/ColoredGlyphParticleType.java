@@ -1,9 +1,9 @@
 package com.ilmusu.musuen.client.particles.colored_enchant;
 
 import com.mojang.serialization.MapCodec;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.particle.ParticleType;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 
 public class ColoredGlyphParticleType extends ParticleType<ColoredGlyphParticleEffect>
 {
@@ -13,13 +13,13 @@ public class ColoredGlyphParticleType extends ParticleType<ColoredGlyphParticleE
     }
 
     @Override
-    public MapCodec<ColoredGlyphParticleEffect> getCodec()
+    public MapCodec<ColoredGlyphParticleEffect> codec()
     {
         return ColoredGlyphParticleEffect.CODEC;
     }
 
     @Override
-    public PacketCodec<? super RegistryByteBuf, ColoredGlyphParticleEffect> getPacketCodec()
+    public StreamCodec<? super RegistryFriendlyByteBuf, ColoredGlyphParticleEffect> streamCodec()
     {
         return ColoredGlyphParticleEffect.PACKET_CODEC;
     }

@@ -2,8 +2,8 @@ package com.ilmusu.musuen.callbacks;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.util.hit.HitResult;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.HitResult;
 
 public interface ProjectileHitCallback
 {
@@ -14,5 +14,5 @@ public interface ProjectileHitCallback
                     listener.handler(projectile, result);
             });
 
-    void handler(ProjectileEntity projectile, HitResult result);
+    void handler(Projectile projectile, HitResult result);
 }

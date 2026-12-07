@@ -2,8 +2,8 @@ package com.ilmusu.musuen.callbacks;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
 public interface LivingEntityJumpCallback
 {
@@ -15,5 +15,5 @@ public interface LivingEntityJumpCallback
                 return velocity;
             });
 
-    Vec3d handler(LivingEntity entity, Vec3d velocity);
+    Vec3 handler(LivingEntity entity, Vec3 velocity);
 }

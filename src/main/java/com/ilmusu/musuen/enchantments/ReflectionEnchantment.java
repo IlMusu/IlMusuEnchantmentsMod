@@ -3,7 +3,7 @@ package com.ilmusu.musuen.enchantments;
 import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.callbacks.ProjectileReflectionCallback;
 import com.ilmusu.musuen.registries.ModEnchantments;
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.world.entity.LivingEntity;
 
 public class ReflectionEnchantment implements _IEnchantmentExtensions
 {
@@ -19,7 +19,7 @@ public class ReflectionEnchantment implements _IEnchantmentExtensions
                 return;
 
             float norm = level*3F;
-            projectile.setVelocity(projectile.getVelocity().multiply(norm));
+            projectile.setDeltaMovement(projectile.getDeltaMovement().scale(norm));
         });
     }
 }

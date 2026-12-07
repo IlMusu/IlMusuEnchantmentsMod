@@ -1,5 +1,6 @@
 package com.ilmusu.musuen.enchantments;
 
+import net.minecraft.core.UUIDUtil;
 import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.callbacks.LivingEntityDamageCallback;
@@ -7,16 +8,15 @@ import com.ilmusu.musuen.callbacks.PlayerItemUseCallback;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
 import com.ilmusu.musuen.utils.raycasting.ModRaycast;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-
 import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 
 public class CritterEnchantment
 {
@@ -25,7 +25,7 @@ public class CritterEnchantment
     protected static boolean validateRaycastTarget(Object target, LivingEntity ignore)
     {
         if(target instanceof BlockState state)
-            return state.blocksMovement();
+            return ModUtils.blocksMotion(state);
         if(target instanceof Entity)
             return target != ignore;
         return false;
@@ -35,7 +35,7 @@ public class CritterEnchantment
     {
         PlayerItemUseCallback.EVENT.register(((player, hand, stack) ->
         {
-            if(player.getWorld().isClient)
+            if(player.level().isClientSide())
                 return;
 
             // Checking the level
@@ -48,26 +48,26 @@ public class CritterEnchantment
                 return;
 
             // Marking the entity that should be critted
-            ModUtils.updateCustomNbt(stack, nbt -> nbt.putUuid(CRITTER_ENTITY_UUID, entityHit.getEntity().getUuid()));
+            ModUtils.updateCustomNbt(stack, nbt -> nbt.store(CRITTER_ENTITY_UUID, UUIDUtil.CODEC, entityHit.getEntity().getUUID()));
         }));
 
         LivingEntityDamageCallback.BEFORE_PROTECTION.register(((entity, source, damage) ->
         {
-            if(!(source.getAttacker() instanceof PlayerEntity player))
+            if(!(source.getEntity() instanceof Player player))
                 return damage;
 
             // Checking the level
-            ItemStack inHandStack = player.getMainHandStack();
+            ItemStack inHandStack = player.getMainHandItem();
             int level = ModEnchantmentHelper.getLevel(ModEnchantments.CRITTING, inHandStack);
             if(level == 0)
                 return damage;
 
             // Unmarking the critted entity
-            NbtCompound nbt = ModUtils.getCustomNbt(inHandStack);
-            UUID uuid = nbt.containsUuid(CRITTER_ENTITY_UUID) ? nbt.getUuid(CRITTER_ENTITY_UUID) : null;
+            CompoundTag nbt = ModUtils.getCustomNbt(inHandStack);
+            UUID uuid = nbt.read(CRITTER_ENTITY_UUID, UUIDUtil.CODEC).orElse(null);
             ModUtils.removeCustomNbt(inHandStack, CRITTER_ENTITY_UUID);
 
-            float multiplier = entity.getUuid().equals(uuid) ? 2.5F : 0.5F;
+            float multiplier = entity.getUUID().equals(uuid) ? 2.5F : 0.5F;
             return damage * multiplier;
         }));
     }

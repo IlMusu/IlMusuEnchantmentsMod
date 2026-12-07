@@ -3,7 +3,7 @@ package com.ilmusu.musuen.enchantments;
 import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.callbacks.LivingEntityJumpCallback;
 import com.ilmusu.musuen.registries.ModEnchantments;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 
 public class LongJumpEnchantment
 {
@@ -20,10 +20,10 @@ public class LongJumpEnchantment
             if(level == 0)
                 return velocity;
 
-            float angle = entity.getYaw() * ((float)Math.PI / 180);
+            float angle = entity.getYRot() * ((float)Math.PI / 180);
             float strength = level*0.2F;
             float up = strength*0.1F;
-            return velocity.add(-MathHelper.sin(angle) * strength, up, MathHelper.cos(angle) * strength);
+            return velocity.add(-Mth.sin(angle) * strength, up, Mth.cos(angle) * strength);
         }));
     }
 }

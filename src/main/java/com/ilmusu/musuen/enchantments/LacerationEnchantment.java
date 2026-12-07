@@ -5,9 +5,9 @@ import com.ilmusu.musuen.callbacks.PlayerAttackCallback;
 import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 public class LacerationEnchantment implements _IDemonicEnchantment, _IEnchantmentExtensions
 {
@@ -28,7 +28,7 @@ public class LacerationEnchantment implements _IDemonicEnchantment, _IEnchantmen
     {
         PlayerAttackCallback.BEFORE_ENCHANTMENT_DAMAGE.register((player, stack, entity, hand) ->
         {
-            if (!(player instanceof LivingEntity living) || player.getWorld().isClient)
+            if (!(player instanceof LivingEntity living) || player.level().isClientSide())
                 return;
 
             int level = ModEnchantmentHelper.getLevel(ModEnchantments.LACERATION, stack);

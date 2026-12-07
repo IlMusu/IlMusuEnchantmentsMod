@@ -7,14 +7,13 @@ import com.ilmusu.musuen.mixins.interfaces._IEntityPersistentNbt;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
-import net.minecraft.block.BlockState;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.MiningToolItem;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class UnearthingEnchantment implements _IDemonicEnchantment
 {
@@ -41,8 +40,8 @@ public class UnearthingEnchantment implements _IDemonicEnchantment
                 return 1.0F;
 
             // Check if the state the player is trying the break is suitable for the tool
-            BlockState state = player.getWorld().getBlockState(pos);
-            if(!(stack.getItem() instanceof MiningToolItem) || !stack.isSuitableFor(state))
+            BlockState state = player.level().getBlockState(pos);
+            if(!(ModUtils.isDiggerTool(stack)) || !stack.isCorrectToolForDrops(state))
                 return 1.0F;
 
             int side = getSideBreakingLength(level);
@@ -56,8 +55,8 @@ public class UnearthingEnchantment implements _IDemonicEnchantment
         PlayerBlockBreakEvents.BEFORE.register(((world, player, pos, state, blockEntity) ->
         {
             // If the player is currently unearthing, ignore this event
-            NbtCompound nbt = ((_IEntityPersistentNbt)player).getPNBT();
-            if(nbt.contains(UNEARTHING_TAG) && Math.abs(nbt.getInt(UNEARTHING_TAG)-player.age) < 5)
+            CompoundTag nbt = ((_IEntityPersistentNbt)player).getPNBT();
+            if(nbt.contains(UNEARTHING_TAG) && Math.abs(nbt.getIntOr(UNEARTHING_TAG, 0)-player.tickCount) < 5)
                 return true;
 
             // Check if there is a tunneling enchantment on the stack
@@ -66,12 +65,12 @@ public class UnearthingEnchantment implements _IDemonicEnchantment
                 return true;
 
             // Check if the state the player is trying the break is suitable for the tool
-            ItemStack stack = player.getMainHandStack();
-            if(!(stack.getItem() instanceof MiningToolItem) || !stack.isSuitableFor(state))
+            ItemStack stack = player.getMainHandItem();
+            if(!(ModUtils.isDiggerTool(stack)) || !stack.isCorrectToolForDrops(state))
                 return true;
 
             // Ray cast is necessary because side is only on client
-            HitResult hit = player.raycast(500F, 0.0F, false);
+            HitResult hit = player.pick(500F, 0.0F, false);
             if(!(hit instanceof BlockHitResult blockHit))
                 return true;
 
@@ -86,12 +85,12 @@ public class UnearthingEnchantment implements _IDemonicEnchantment
             int counter = 0;
 
             // Marking the player as using unearthing
-            nbt.putInt(UNEARTHING_TAG, player.age);
+            nbt.putInt(UNEARTHING_TAG, player.tickCount);
 
             // Computing the directions for digging the tunnel
-            Vec3d forwardDir = new Vec3d(blockHit.getSide().getOpposite().getUnitVector());
-            Vec3d sideDir = new Vec3d(forwardDir.y, forwardDir.z, forwardDir.x);
-            Vec3d upDir = sideDir.crossProduct(forwardDir);
+            Vec3 forwardDir = new Vec3(blockHit.getDirection().getOpposite().step());
+            Vec3 sideDir = new Vec3(forwardDir.y, forwardDir.z, forwardDir.x);
+            Vec3 upDir = sideDir.cross(forwardDir);
             // Makes a tunnel with size depending on level
             outer_loop: for(int z=0; z<forward; ++z)
                 for(int y=-side; y<=side; ++y)
@@ -100,9 +99,9 @@ public class UnearthingEnchantment implements _IDemonicEnchantment
                         if(counter++ > amount)
                             break outer_loop;
 
-                        Vec3d offset = new Vec3d(pos.getX(), pos.getY(), pos.getZ());
-                        offset = offset.add(forwardDir.multiply(z)).add(sideDir.multiply(x)).add(upDir.multiply(y));
-                        ModUtils.tryBreakBlockIfSuitable(world, player, stack, BlockPos.ofFloored(offset));
+                        Vec3 offset = new Vec3(pos.getX(), pos.getY(), pos.getZ());
+                        offset = offset.add(forwardDir.scale(z)).add(sideDir.scale(x)).add(upDir.scale(y));
+                        ModUtils.tryBreakBlockIfSuitable(world, player, stack, BlockPos.containing(offset));
                     }
 
             // Unmarking the player as using unearthing

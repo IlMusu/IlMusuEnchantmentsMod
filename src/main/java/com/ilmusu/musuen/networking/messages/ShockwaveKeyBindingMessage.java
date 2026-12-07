@@ -1,7 +1,7 @@
 package com.ilmusu.musuen.networking.messages;
 
 import com.ilmusu.musuen.enchantments.ShockwaveEnchantment;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 
 public class ShockwaveKeyBindingMessage extends _KeyBindingMessage
 {
@@ -16,7 +16,7 @@ public class ShockwaveKeyBindingMessage extends _KeyBindingMessage
     }
 
     @Override
-    public void handle(PlayerEntity player)
+    public void handle(Player player)
     {
         ShockwaveEnchantment.onShockwaveKeyBindingPress(player, this.modifiers);
     }

@@ -3,74 +3,74 @@ package com.ilmusu.musuen.enchantments.utils;
 import com.ilmusu.musuen.enchantments._IEnchantmentExtensions;
 import com.ilmusu.musuen.registries.ModEnchantmentTags;
 import com.ilmusu.musuen.registries.ModEnchantments;
-import net.minecraft.component.type.ItemEnchantmentsComponent;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.world.World;
 import org.apache.commons.lang3.mutable.MutableFloat;
 
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.level.Level;
 
 public class ModEnchantmentHelper
 {
-    public static Optional<RegistryEntry.Reference<Enchantment>> getEntry(DynamicRegistryManager manager, RegistryKey<Enchantment> key)
+    public static Optional<Holder.Reference<Enchantment>> getEntry(RegistryAccess manager, ResourceKey<Enchantment> key)
     {
-        return manager.get(RegistryKeys.ENCHANTMENT).getEntry(key);
+        return manager.lookupOrThrow(Registries.ENCHANTMENT).get(key);
     }
 
-    public static Optional<RegistryEntry.Reference<Enchantment>> getEntry(World world, RegistryKey<Enchantment> key)
+    public static Optional<Holder.Reference<Enchantment>> getEntry(Level world, ResourceKey<Enchantment> key)
     {
-        return getEntry(world.getRegistryManager(), key);
+        return getEntry(world.registryAccess(), key);
     }
 
-    public static int getMaxLevel(World world, RegistryKey<Enchantment> key)
+    public static int getMaxLevel(Level world, ResourceKey<Enchantment> key)
     {
         return getEntry(world, key).map(entry -> entry.value().getMaxLevel()).orElse(0);
     }
 
-    public static boolean isDemonic(RegistryEntry<Enchantment> enchantment)
+    public static boolean isDemonic(Holder<Enchantment> enchantment)
     {
-        return enchantment.isIn(ModEnchantmentTags.DEMONIC);
+        return enchantment.is(ModEnchantmentTags.DEMONIC);
     }
 
-    public static void forEachEnchantment(ItemStack stack, BiConsumer<RegistryEntry<Enchantment>, Integer> consumer)
+    public static void forEachEnchantment(ItemStack stack, BiConsumer<Holder<Enchantment>, Integer> consumer)
     {
-        ItemEnchantmentsComponent enchantments = stack.getEnchantments();
-        for(final var entry : enchantments.getEnchantmentEntries())
+        ItemEnchantments enchantments = stack.getEnchantments();
+        for(final var entry : enchantments.entrySet())
             consumer.accept(entry.getKey(), entry.getIntValue());
     }
 
-    public static int getLevel(RegistryKey<Enchantment> key, ItemStack stack)
+    public static int getLevel(ResourceKey<Enchantment> key, ItemStack stack)
     {
         if(stack == null)
             return 0;
         // The enchantment is matched using its key, so that no registry is needed
-        ItemEnchantmentsComponent enchantments = stack.getEnchantments();
-        for(final var entry : enchantments.getEnchantmentEntries())
-            if(entry.getKey().matchesKey(key))
+        ItemEnchantments enchantments = stack.getEnchantments();
+        for(final var entry : enchantments.entrySet())
+            if(entry.getKey().is(key))
                 return entry.getIntValue();
         return 0;
     }
 
-    public static int getEquipmentLevel(RegistryKey<Enchantment> key, LivingEntity entity)
+    public static int getEquipmentLevel(ResourceKey<Enchantment> key, LivingEntity entity)
     {
         // Equivalent to the vanilla method, but the enchantment is matched using its key
         int level = 0;
         for(EquipmentSlot slot : EquipmentSlot.values())
         {
-            ItemStack stack = entity.getEquippedStack(slot);
+            ItemStack stack = entity.getItemBySlot(slot);
             if(stack.isEmpty())
                 continue;
-            for(final var entry : stack.getEnchantments().getEnchantmentEntries())
-                if(entry.getKey().matchesKey(key) && entry.getKey().value().slotMatches(slot))
+            for(final var entry : stack.getEnchantments().entrySet())
+                if(entry.getKey().is(key) && entry.getKey().value().matchingSlot(slot))
                     level = Math.max(level, entry.getIntValue());
         }
         return level;

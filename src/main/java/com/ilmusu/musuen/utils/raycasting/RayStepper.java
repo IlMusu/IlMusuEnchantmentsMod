@@ -1,30 +1,29 @@
 package com.ilmusu.musuen.utils.raycasting;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-
 import java.util.List;
 import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class RayStepper
 {
-    protected final Vec3d start;
-    protected final Vec3d direction;
+    protected final Vec3 start;
+    protected final Vec3 direction;
     protected final float step;
     protected final float range;
 
-    protected  Vec3d position;
+    protected  Vec3 position;
     protected float current;
 
-    public RayStepper(Vec3d start, Vec3d direction, float step, float range)
+    public RayStepper(Vec3 start, Vec3 direction, float step, float range)
     {
         this.start = start;
         this.direction = direction.normalize();
@@ -53,26 +52,26 @@ public class RayStepper
 
     protected void updatePosition()
     {
-        this.position = this.start.add(this.direction.multiply(this.current));
+        this.position = this.start.add(this.direction.scale(this.current));
     }
 
-    public HitResult intersectsEmpty(World world, Box box)
+    public HitResult intersectsEmpty(Level world, AABB box)
     {
         // The box must be centered at its center position!
-        box = box.offset(this.position);
+        box = box.move(this.position);
         // Trying to find and empty position by moving the box up
         if(!world.getBlockCollisions(null, box).iterator().hasNext())
         {
-            Vec3d center = box.getCenter();
-            return BlockHitResult.createMissed(center, Direction.UP, BlockPos.ofFloored(center));
+            Vec3 center = box.getCenter();
+            return BlockHitResult.miss(center, Direction.UP, BlockPos.containing(center));
         }
 
         return null;
     }
 
-    public BlockHitResult intersectsBlock(World world, Function<Object, Boolean> filter)
+    public BlockHitResult intersectsBlock(Level world, Function<Object, Boolean> filter)
     {
-        BlockPos pos = BlockPos.ofFloored(this.position);
+        BlockPos pos = BlockPos.containing(this.position);
         BlockState state = world.getBlockState(pos);
 
         if(state.isAir() || !filter.apply(state))
@@ -80,38 +79,38 @@ public class RayStepper
 
         // The box needs to be at the origin
         float f = this.step/2.0F;
-        Box box = new Box(-f, -f, -f, +f, +f, +f);
+        AABB box = new AABB(-f, -f, -f, +f, +f, +f);
         // Check if the block shape actually intersects the box
-        List<Box> boxes = state.getOutlineShape(world, pos).getBoundingBoxes();
+        List<AABB> boxes = state.getShape(world, pos).toAabbs();
         if(boxes.stream().noneMatch((box::intersects)))
             return null;
 
         this.stepBackward();
-        Vec3d delta = this.position.subtract(new Vec3d(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()+0.5));
-        return new BlockHitResult(this.position, Direction.getFacing(delta.x, delta.y, delta.z), pos, true);
+        Vec3 delta = this.position.subtract(new Vec3(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()+0.5));
+        return new BlockHitResult(this.position, Direction.getApproximateNearest(delta.x, delta.y, delta.z), pos, true);
     }
 
-    public BlockHitResult intersectsFullBlock(World world, Function<Object, Boolean> filter)
+    public BlockHitResult intersectsFullBlock(Level world, Function<Object, Boolean> filter)
     {
-        BlockPos pos = BlockPos.ofFloored(this.position);
+        BlockPos pos = BlockPos.containing(this.position);
         BlockState state = world.getBlockState(pos);
 
         if(state.isAir() || !filter.apply(state))
             return null;
 
         this.stepBackward();
-        Vec3d delta = this.position.subtract(new Vec3d(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()+0.5));
-        return new BlockHitResult(this.position, Direction.getFacing(delta.x, delta.y, delta.z), pos, true);
+        Vec3 delta = this.position.subtract(new Vec3(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()+0.5));
+        return new BlockHitResult(this.position, Direction.getApproximateNearest(delta.x, delta.y, delta.z), pos, true);
     }
 
-    public EntityHitResult intersectsEntity(World world, Function<Object, Boolean> filter)
+    public EntityHitResult intersectsEntity(Level world, Function<Object, Boolean> filter)
     {
         float f = this.step/2.0F;
-        Vec3d vec0 = this.position.add(-f, -f, -f);
-        Vec3d vec1 = this.position.add(+f, +f, +f);
-        Box aabb = new Box(vec0, vec1);
+        Vec3 vec0 = this.position.add(-f, -f, -f);
+        Vec3 vec1 = this.position.add(+f, +f, +f);
+        AABB aabb = new AABB(vec0, vec1);
 
-        List<Entity> list = world.getNonSpectatingEntities(Entity.class, aabb);
+        List<Entity> list = world.getEntitiesOfClass(Entity.class, aabb);
         list.removeIf((entity) -> !filter.apply(entity));
 
         if(list.isEmpty())
@@ -122,7 +121,7 @@ public class RayStepper
 
     public BlockHitResult createMissed()
     {
-        Vec3d missVec = this.start.add(this.direction.multiply(this.range));
-        return BlockHitResult.createMissed(missVec, Direction.UP, BlockPos.ofFloored(missVec));
+        Vec3 missVec = this.start.add(this.direction.scale(this.range));
+        return BlockHitResult.miss(missVec, Direction.UP, BlockPos.containing(missVec));
     }
 }

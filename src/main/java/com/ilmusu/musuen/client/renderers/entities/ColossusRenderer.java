@@ -1,80 +1,105 @@
 package com.ilmusu.musuen.client.renderers.entities;
 
 import com.ilmusu.musuen.entities.ColossusEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.render.model.json.ModelTransformationMode;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.phys.Vec3;
 
-public class ColossusRenderer extends EntityRenderer<ColossusEntity>
+public class ColossusRenderer extends EntityRenderer<ColossusEntity, ColossusRenderer.ColossusRenderState>
 {
-    public ColossusRenderer(EntityRendererFactory.Context ctx)
+    private final ItemModelResolver itemModelResolver;
+
+    public ColossusRenderer(EntityRendererProvider.Context ctx)
     {
         super(ctx);
+        this.itemModelResolver = ctx.getItemModelResolver();
     }
 
     @Override
-    public void render(ColossusEntity entity, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider consumers, int light)
+    public ColossusRenderState createRenderState()
     {
-        ItemStack stack = entity.getColossusStack();
-        float age = entity.age + tickDelta;
+        return new ColossusRenderState();
+    }
 
-        if(age < ColossusEntity.DAMAGE_AFTER_TICKS)
+    @Override
+    protected boolean affectedByCulling(ColossusEntity entity)
+    {
+        return false;
+    }
+
+    @Override
+    public void extractRenderState(ColossusEntity entity, ColossusRenderState state, float tickDelta)
+    {
+        super.extractRenderState(entity, state, tickDelta);
+        this.itemModelResolver.updateForNonLiving(state.item, entity.getColossusStack(), ItemDisplayContext.FIXED, entity);
+        state.facing = entity.getNearestViewDirection();
+        state.yRot = entity.getYRot();
+        state.level = entity.getLevel();
+    }
+
+    @Override
+    public void submit(ColossusRenderState state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera)
+    {
+        if(state.ageInTicks < ColossusEntity.DAMAGE_AFTER_TICKS)
             return;
 
-        float scale = 2.3F+(entity.getLevel()-1)*1.2F;
+        float scale = 2.3F+(state.level-1)*1.2F;
 
-        matrices.push();
+        matrices.pushPose();
 
-        Vec3d tr = new Vec3d(entity.getFacing().getUnitVector()).multiply(0.3);
+        Vec3 tr = new Vec3(state.facing.step()).scale(0.3);
         matrices.scale(scale, scale, scale);
         matrices.translate(tr.x, tr.y, tr.z);
 
         // Adding a random rotation when up or down
-        if(entity.getFacing() == Direction.UP || entity.getFacing() == Direction.DOWN)
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotation(entity.getYaw()));
+        if(state.facing == Direction.UP || state.facing == Direction.DOWN)
+            matrices.rotate(Axis.YP.rotation(state.yRot));
         // Rotating to face direction
-        if(entity.getFacing() == Direction.UP)
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-45));
-        else if(entity.getFacing() == Direction.DOWN)
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-225));
-        else if(entity.getFacing() == Direction.NORTH)
+        if(state.facing == Direction.UP)
+            matrices.rotate(Axis.ZP.rotationDegrees(-45));
+        else if(state.facing == Direction.DOWN)
+            matrices.rotate(Axis.ZP.rotationDegrees(-225));
+        else if(state.facing == Direction.NORTH)
         {
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-45));
+            matrices.rotate(Axis.XP.rotationDegrees(-90));
+            matrices.rotate(Axis.ZP.rotationDegrees(-45));
         }
-        else if(entity.getFacing() == Direction.EAST)
+        else if(state.facing == Direction.EAST)
         {
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-135));
+            matrices.rotate(Axis.XP.rotationDegrees(-90));
+            matrices.rotate(Axis.ZP.rotationDegrees(-135));
         }
-        else if(entity.getFacing() == Direction.SOUTH)
+        else if(state.facing == Direction.SOUTH)
         {
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(+135));
+            matrices.rotate(Axis.XP.rotationDegrees(-90));
+            matrices.rotate(Axis.ZP.rotationDegrees(+135));
         }
-        else if(entity.getFacing() == Direction.WEST)
+        else if(state.facing == Direction.WEST)
         {
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(+45));
+            matrices.rotate(Axis.XP.rotationDegrees(-90));
+            matrices.rotate(Axis.ZP.rotationDegrees(+45));
         }
 
-        MinecraftClient.getInstance().getItemRenderer().renderItem(stack, ModelTransformationMode.FIXED, light,
-                OverlayTexture.DEFAULT_UV, matrices, consumers, null, 0);
-        matrices.pop();
+        state.item.submit(matrices, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        matrices.popPose();
+        super.submit(state, matrices, collector, camera);
     }
 
-    @Override
-    public Identifier getTexture(ColossusEntity entity)
+    public static class ColossusRenderState extends EntityRenderState
     {
-        return null;
+        public final ItemStackRenderState item = new ItemStackRenderState();
+        public Direction facing = Direction.UP;
+        public float yRot;
+        public int level;
     }
 }

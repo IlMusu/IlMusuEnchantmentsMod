@@ -9,9 +9,9 @@ import com.ilmusu.musuen.client.particles.eblock.BlockParticle;
 import com.ilmusu.musuen.client.particles.eblock.BlockParticleType;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 public class ModParticles
 {
@@ -21,16 +21,16 @@ public class ModParticles
 
     public static void register()
     {
-        Registry.register(Registries.PARTICLE_TYPE, Resources.identifier("colored"), COLORED);
-        Registry.register(Registries.PARTICLE_TYPE, Resources.identifier("colored_glyph"), COLORED_GLYPH);
-        Registry.register(Registries.PARTICLE_TYPE, Resources.identifier("block"), BLOCK);
+        Registry.register(BuiltInRegistries.PARTICLE_TYPE, Resources.identifier("colored"), COLORED);
+        Registry.register(BuiltInRegistries.PARTICLE_TYPE, Resources.identifier("colored_glyph"), COLORED_GLYPH);
+        Registry.register(BuiltInRegistries.PARTICLE_TYPE, Resources.identifier("block"), BLOCK);
     }
 
     @Environment(EnvType.CLIENT)
     public static void registerFactories()
     {
-        ParticleFactoryRegistry.getInstance().register(COLORED, ColoredParticle.Factory::new);
-        ParticleFactoryRegistry.getInstance().register(COLORED_GLYPH, ColoredGlyphParticle.Factory::new);
-        ParticleFactoryRegistry.getInstance().register(BLOCK, BlockParticle.Factory::new);
+        ParticleProviderRegistry.getInstance().register(COLORED, ColoredParticle.Factory::new);
+        ParticleProviderRegistry.getInstance().register(COLORED_GLYPH, ColoredGlyphParticle.Factory::new);
+        ParticleProviderRegistry.getInstance().register(BLOCK, BlockParticle.Factory::new);
     }
 }

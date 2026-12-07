@@ -3,7 +3,7 @@
     "translate": "enchantment.musuen.skewering",
     "color": "dark_purple"
   },
-  "supported_items": "#minecraft:enchantable/trident",
+  "supported_items": "#musuen:enchantable/piercing_weapon",
   "weight": 2,
   "max_level": 5,
   "min_cost": {

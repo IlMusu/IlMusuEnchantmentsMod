@@ -15,7 +15,7 @@ public class EverlastingEnchantment
                 return;
 
             // Sets the item entity to never despawn
-            entity.setNeverDespawn();
+            entity.setUnlimitedLifetime();
         });
     }
 }

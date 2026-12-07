@@ -1,9 +1,9 @@
 package com.ilmusu.musuen.registries;
 
 import com.ilmusu.musuen.Resources;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.TagKey;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.enchantment.Enchantment;
 
 public class ModEnchantmentTags
 {
@@ -12,6 +12,6 @@ public class ModEnchantmentTags
 
     private static TagKey<Enchantment> of(String identifier)
     {
-        return TagKey.of(RegistryKeys.ENCHANTMENT, Resources.identifier(identifier));
+        return TagKey.create(Registries.ENCHANTMENT, Resources.identifier(identifier));
     }
 }

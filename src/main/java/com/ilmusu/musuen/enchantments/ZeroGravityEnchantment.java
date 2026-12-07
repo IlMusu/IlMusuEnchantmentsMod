@@ -10,7 +10,7 @@ public class ZeroGravityEnchantment
     {
         ProjectileShotCallback.AFTER.register((shooter, container, projectile) ->
         {
-            if(shooter.getWorld().isClient)
+            if(shooter.level().isClientSide())
                 return;
 
             int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.ZERO_GRAVITY, shooter);

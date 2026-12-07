@@ -3,7 +3,7 @@
     "translate": "enchantment.musuen.guillotining",
     "color": "dark_purple"
   },
-  "supported_items": "#minecraft:enchantable/sword",
+  "supported_items": "#minecraft:swords",
   "weight": 1,
   "max_level": 3,
   "min_cost": {

@@ -14,7 +14,7 @@ public class CoverageEnchantment implements _IEnchantmentExtensions
             if(level == 0)
                 return 0.0;
 
-            return (double)level/ModEnchantmentHelper.getMaxLevel(user.getWorld(), ModEnchantments.COVERAGE);
+            return (double)level/ModEnchantmentHelper.getMaxLevel(user.level(), ModEnchantments.COVERAGE);
         }));
     }
 }

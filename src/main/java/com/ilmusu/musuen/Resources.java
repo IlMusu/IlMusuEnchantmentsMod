@@ -1,6 +1,6 @@
 package com.ilmusu.musuen;
 
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,7 +22,7 @@ public class Resources
 
     public static Identifier identifier(String string)
     {
-        return Identifier.of(MOD_ID, string);
+        return Identifier.fromNamespaceAndPath(MOD_ID, string);
     }
 
     public static String key(String name)

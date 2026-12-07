@@ -3,12 +3,11 @@ package com.ilmusu.musuen.registries;
 import com.ilmusu.musuen.Configuration;
 import com.ilmusu.musuen.Resources;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -37,7 +36,7 @@ public class ModConfigurations
         // Loading the existing mod configuration
         MOD.load();
         // Warning about the configurations that are now handled through data packs
-        warnObsoleteConfig(MOD, ModConfig.OBSOLETE_VEIN_MINING_TOOLS, "use a data pack to change the item tag \"musuen:enchantable/vein_miner\"");
+        warnObsoleteConfig(MOD, ModConfig.OBSOLETE_VEIN_MINING_TOOLS, "use a data pack to change the supported items of the enchantment \"musuen:vein_miner\"");
         // Creating the configuration for the mod
         MOD.setConfigIfAbsent(
             ModConfig.DEMONIC_ENCHANTING_ENABLED, true, """
@@ -48,7 +47,7 @@ public class ModConfigurations
             Boolean::parseBoolean);
         MOD.setConfigIfAbsent(
             ModConfig.DEMONIC_ENCHANTING_BLOCKS,
-            List.of(Identifier.of("minecraft:wither_skeleton_skull"), Identifier.of("minecraft:wither_skeleton_wall_skull")), """
+            List.of(Identifier.parse("minecraft:wither_skeleton_skull"), Identifier.parse("minecraft:wither_skeleton_wall_skull")), """
             # These are the blocks that must be placed around the enchanting table to enable the demonic enchanting.
             # The blocks must be written inside the square brackets, separated by commas: the blocks ids can be
             # found in game using the F3+H "Advanced Tooltips". Remember to include both the floor and wall variants.
@@ -123,7 +122,7 @@ public class ModConfigurations
     public static boolean isDemonicEnchantingBlock(BlockState state)
     {
         List<Identifier> blocks = (List<Identifier>) MOD.getConfigValue(ModConfig.DEMONIC_ENCHANTING_BLOCKS, null);
-        return blocks.contains(Registries.BLOCK.getId(state.getBlock()));
+        return blocks.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
     }
 
     public static float getDemonicDamageDefaultCameraDumping()
@@ -139,14 +138,14 @@ public class ModConfigurations
     public static float getGluttonyEfficiency()
     {
         float efficiency = (float) MOD.getConfigValue(ModConfig.GLUTTONY_EFFICIENCY, null);
-        return MathHelper.clamp(efficiency, 0.0F, 1.0F);
+        return Mth.clamp(efficiency, 0.0F, 1.0F);
     }
 
-    public static boolean shouldEnableVeinMining(PlayerEntity player)
+    public static boolean shouldEnableVeinMining(Player player)
     {
         boolean isEnabledWhileSneaking = (boolean) MOD.getConfigValue(ModConfig.VEIN_MINING_ENABLED_WHILE_SNEAKING, null);
         boolean isEnabledWhileNotSneaking = (boolean) MOD.getConfigValue(ModConfig.VEIN_MINING_ENABLED_WHILE_NOT_SNEAKING, null);
-        boolean isSneaking = player.isSneaking();
+        boolean isSneaking = player.isShiftKeyDown();
         return (isEnabledWhileSneaking && isSneaking) || (isEnabledWhileNotSneaking && !isSneaking);
     }
 
@@ -162,7 +161,7 @@ public class ModConfigurations
             return true;
 
         List<Identifier> whiteList = (List<Identifier>) MOD.getConfigValue(ModConfig.VEIN_MINING_WHITE_LIST, null);
-        return whiteList.contains(Registries.BLOCK.getId(state.getBlock()));
+        return whiteList.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
     }
 
     private static void warnObsoleteConfig(Configuration configuration, String key, String reason)
@@ -185,6 +184,6 @@ public class ModConfigurations
         string = string.trim();
         string = string.substring(1, string.length()-1);
         List<String> list = List.of(string.split(","));
-        return list.stream().map((str) -> Identifier.of(str.strip())).toList();
+        return list.stream().map((str) -> Identifier.parse(str.strip())).toList();
     }
 }

@@ -80,7 +80,9 @@
   "death.attack.colossus": "%1$s fue empalado por %2$s",
 
   "key.musuen.phasing_enchantment": "Habilidad de encantamiento por fases",
+  "key.musuen.colossus_enchantment": "Habilidad de encantamiento Coloso",
   "key.musuen.shockwave_enchantment": "Habilidad de encantamiento Onda expansiva",
+  "key.category.musuen.keybindings": "IlMusu's Enchantments",
 
   "musuen.subtitle.entity.living.elytra_wing_flap": "Alas de élitros",
   "musuen.subtitle.entity.living.stomach_rumble": "Rugido de Estómago",

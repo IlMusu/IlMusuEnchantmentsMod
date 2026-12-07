@@ -2,7 +2,7 @@ package com.ilmusu.musuen.callbacks;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 
 public interface PlayerLandCallback
 {
@@ -13,5 +13,5 @@ public interface PlayerLandCallback
                     listener.handler(player, fallDistance);
             });
 
-    void handler(PlayerEntity player, float fallDistance);
+    void handler(Player player, float fallDistance);
 }

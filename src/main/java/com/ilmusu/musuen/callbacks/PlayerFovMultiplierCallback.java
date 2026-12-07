@@ -2,7 +2,7 @@ package com.ilmusu.musuen.callbacks;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 
 public interface PlayerFovMultiplierCallback
 {
@@ -19,7 +19,7 @@ public interface PlayerFovMultiplierCallback
                 return FovParams.UNCHANGED;
             });
 
-    FovParams handler(PlayerEntity player);
+    FovParams handler(Player player);
 
     class FovParams
     {

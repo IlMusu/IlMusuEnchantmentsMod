@@ -7,21 +7,22 @@ import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.networking.messages.BerserkOverlayMessage;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.*;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.util.ARGB;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 public class BerserkerEnchantment implements _IDemonicEnchantment, _IEnchantmentExtensions
 {
@@ -37,7 +38,7 @@ public class BerserkerEnchantment implements _IDemonicEnchantment, _IEnchantment
     {
         if(!ModUtils.hasCustomNbt(stack, BERSERK_TAG))
             return 0.0F;
-        return ModUtils.getCustomNbt(stack).getCompound(BERSERK_TAG).getFloat(BERSERK_DAMAGE_TAG);
+        return ModUtils.getCustomNbt(stack).getCompoundOrEmpty(BERSERK_TAG).getFloatOr(BERSERK_DAMAGE_TAG, 0.0F);
     }
 
     public static float getDamageForHealthConsumed(float health, float level)
@@ -49,20 +50,20 @@ public class BerserkerEnchantment implements _IDemonicEnchantment, _IEnchantment
     {
         PlayerAttackCallback.BEFORE_ENCHANTMENT_DAMAGE.register((entity, stack, attacked, hand) ->
         {
-            if (!(entity instanceof LivingEntity living) || entity.getWorld().isClient)
+            if (!(entity instanceof LivingEntity living) || entity.level().isClientSide())
                 return;
 
             int level = ModEnchantmentHelper.getLevel(ModEnchantments.BERSERKER, stack);
             if(level == 0)
                 return;
 
-            NbtCompound nbt = ModUtils.getCustomNbt(stack).getCompound(BERSERK_TAG);
-            long time = nbt.getLong(BERSERK_TIME_TAG);
-            long dTime = living.getWorld().getTime() - time;
+            CompoundTag nbt = ModUtils.getCustomNbt(stack).getCompoundOrEmpty(BERSERK_TAG);
+            long time = nbt.getLongOr(BERSERK_TIME_TAG, 0L);
+            long dTime = living.level().getGameTime() - time;
             long maxDTime = (long) (20*(2+level*0.5));
 
             // The base additional damage is the previous one if not much time has passed
-            float additionalDamage = (dTime > 0 && dTime < maxDTime) ? nbt.getFloat(BERSERK_DAMAGE_TAG) : 0.0F;
+            float additionalDamage = (dTime > 0 && dTime < maxDTime) ? nbt.getFloatOr(BERSERK_DAMAGE_TAG, 0.0F) : 0.0F;
             float maxAdditionalDamage = 5.0F*level;
 
             // The percentage of health to consume at the current level of the enchantment
@@ -74,11 +75,11 @@ public class BerserkerEnchantment implements _IDemonicEnchantment, _IEnchantment
             additionalDamage = Math.min(additionalDamage, maxAdditionalDamage);
 
             // Sending the message for the overlay
-            if(living instanceof PlayerEntity player)
-                new BerserkOverlayMessage((int)maxDTime).sendToClient((ServerPlayerEntity)player);
+            if(living instanceof Player player)
+                new BerserkOverlayMessage((int)maxDTime).sendToClient((ServerPlayer)player);
 
             // Setting the additional damage before attacking the entity
-            nbt.putLong(BERSERK_TIME_TAG, living.getWorld().getTime());
+            nbt.putLong(BERSERK_TIME_TAG, living.level().getGameTime());
             nbt.putFloat(BERSERK_DAMAGE_TAG, additionalDamage);
             ModUtils.updateCustomNbt(stack, custom -> custom.put(BERSERK_TAG, nbt));
         });
@@ -89,7 +90,7 @@ public class BerserkerEnchantment implements _IDemonicEnchantment, _IEnchantment
     {
         public static void register()
         {
-            HudRenderCallback.AFTER_OVERLAYS.register(((matrixStack, tickDelta) ->
+            HudRenderCallback.AFTER_OVERLAYS.register(((context, tickDelta) ->
             {
                 if(berserkOverlayTime <= 0)
                     return;
@@ -99,15 +100,15 @@ public class BerserkerEnchantment implements _IDemonicEnchantment, _IEnchantment
                 berserkOverlayTime -= tickDelta;
 
                 // Rendering outline with the opacity
-                renderBerserkOverlay(Resources.BERSERKER_OUTLINE_TEXTURE, opacity);
+                renderBerserkOverlay(context, Resources.BERSERKER_OUTLINE_TEXTURE, opacity);
 
                 if(berserkOverlayTime <= 0)
                 {
                     // Playing a sound when the berserker effect expires
-                    PlayerEntity player = MinecraftClient.getInstance().player;
-                    Vec3d pos = player.getPos();
+                    Player player = Minecraft.getInstance().player;
+                    Vec3 pos = player.position();
                     float pitch = ModUtils.range(player.getRandom(), 0.6F, 0.8F);
-                    player.getWorld().playSound(pos.x, pos.y, pos.z, SoundEvents.ENTITY_IRON_GOLEM_DEATH, SoundCategory.NEUTRAL, 0.6F, pitch, false);
+                    player.level().playLocalSound(pos.x, pos.y, pos.z, SoundEvents.IRON_GOLEM_DEATH, SoundSource.NEUTRAL, 0.6F, pitch, false);
                 }
             }));
         }
@@ -118,27 +119,11 @@ public class BerserkerEnchantment implements _IDemonicEnchantment, _IEnchantment
             berserkOverlayTime = duration+10.0F;
         }
 
-        private static void renderBerserkOverlay(Identifier texture, float opacity)
+        private static void renderBerserkOverlay(GuiGraphicsExtractor context, Identifier texture, float opacity)
         {
-            float scaledHeight = MinecraftClient.getInstance().getWindow().getScaledHeight();
-            float scaledWidth = MinecraftClient.getInstance().getWindow().getScaledWidth();
-
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShader(GameRenderer::getPositionTexProgram);
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, opacity);
-            RenderSystem.setShaderTexture(0, texture);
-            Tessellator tessellator = Tessellator.getInstance();
-            BufferBuilder bufferBuilder = tessellator.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
-            bufferBuilder.vertex(0.0F, scaledHeight, -90.0F).texture(0.0f, 1.0f);
-            bufferBuilder.vertex(scaledWidth, scaledHeight, -90.0F).texture(1.0f, 1.0f);
-            bufferBuilder.vertex(scaledWidth, 0.0F, -90.0F).texture(1.0f, 0.0f);
-            bufferBuilder.vertex(0.0F, 0.0F, -90.0F).texture(0.0f, 0.0f);
-            BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
-            RenderSystem.depthMask(true);
-            RenderSystem.enableDepthTest();
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+            int width = context.guiWidth();
+            int height = context.guiHeight();
+            context.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, 0.0F, 0.0F, width, height, width, height, ARGB.white(opacity));
         }
     }
 }

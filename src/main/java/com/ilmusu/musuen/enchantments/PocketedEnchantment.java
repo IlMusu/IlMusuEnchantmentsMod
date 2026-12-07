@@ -5,8 +5,8 @@ import com.ilmusu.musuen.callbacks.PlayerEquipCallback;
 import com.ilmusu.musuen.mixins.interfaces._IPlayerPockets;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
 public class PocketedEnchantment
 {
@@ -14,18 +14,18 @@ public class PocketedEnchantment
     {
         PlayerEquipCallback.ARMOR.register(((player, stack, slot) ->
         {
-            if(player.getWorld().isClient || slot != EquipmentSlot.LEGS)
+            if(player.level().isClientSide() || slot != EquipmentSlot.LEGS)
                 return;
 
             int level = ModEnchantmentHelper.getLevel(ModEnchantments.POCKETED, stack);
-            ((_IPlayerPockets)player).updatePocketsLevel(player.getWorld(), level);
+            ((_IPlayerPockets)player).updatePocketsLevel(player.level(), level);
         }));
 
         ServerPlayConnectionEvents.JOIN.register(((handler, sender, server) ->
         {
-            ItemStack stack = handler.player.getEquippedStack(EquipmentSlot.LEGS);
+            ItemStack stack = handler.player.getItemBySlot(EquipmentSlot.LEGS);
             int level = ModEnchantmentHelper.getLevel(ModEnchantments.POCKETED, stack);
-            ((_IPlayerPockets)handler.player).updatePocketsLevel(handler.player.getWorld(), level);
+            ((_IPlayerPockets)handler.player).updatePocketsLevel(handler.player.level(), level);
         }));
     }
 }

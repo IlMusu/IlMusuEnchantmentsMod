@@ -6,39 +6,38 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.chunk.WorldChunk;
-
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.chunk.LevelChunk;
 import java.lang.reflect.InvocationTargetException;
 
-public abstract class _Message implements CustomPayload
+public abstract class _Message implements CustomPacketPayload
 {
 	public final Identifier IDENTIFIER;
-	public final CustomPayload.Id<_Message> ID;
+	public final CustomPacketPayload.Type<_Message> ID;
 
 	public _Message(String name)
 	{
 		IDENTIFIER = Resources.identifier(name);
-		ID = new CustomPayload.Id<>(IDENTIFIER);
+		ID = new CustomPacketPayload.Type<>(IDENTIFIER);
 	}
 
 	@Override
-	public Id<? extends CustomPayload> getId()
+	public Type<? extends CustomPacketPayload> type()
 	{
 		return ID;
 	}
 
-	public PacketCodec<RegistryByteBuf, _Message> createCodec()
+	public StreamCodec<RegistryFriendlyByteBuf, _Message> createCodec()
 	{
-		return PacketCodec.of((message, buf) -> message.encode(buf), buf ->
+		return StreamCodec.ofMember((message, buf) -> message.encode(buf), buf ->
 		{
 			try
 			{
@@ -54,18 +53,18 @@ public abstract class _Message implements CustomPayload
 		});
 	}
 
-	public abstract PacketByteBuf encode(PacketByteBuf buf);
-	public abstract void decode(PacketByteBuf buf);
-	public abstract void handle(PlayerEntity player);
+	public abstract FriendlyByteBuf encode(FriendlyByteBuf buf);
+	public abstract void decode(FriendlyByteBuf buf);
+	public abstract void handle(Player player);
 
-	public void sendToClient(ServerPlayerEntity player)
+	public void sendToClient(ServerPlayer player)
 	{
 		ServerPlayNetworking.send(player, this);
 	}
 
-	public void sendToClientsTracking(WorldChunk chunk)
+	public void sendToClientsTracking(LevelChunk chunk)
 	{
-		PlayerLookup.tracking((ServerWorld)chunk.getWorld(), chunk.getPos()).forEach(this::sendToClient);
+		PlayerLookup.tracking((ServerLevel)chunk.getLevel(), chunk.getPos()).forEach(this::sendToClient);
 	}
 
 	public void sendToClientsTracking(Entity entity)
@@ -73,7 +72,7 @@ public abstract class _Message implements CustomPayload
 		PlayerLookup.tracking(entity).forEach(this::sendToClient);
 	}
 
-	public void sendToClientsTrackingAndSelf(ServerPlayerEntity player)
+	public void sendToClientsTrackingAndSelf(ServerPlayer player)
 	{
 		this.sendToClientsTracking(player);
 		this.sendToClient(player);
@@ -82,7 +81,7 @@ public abstract class _Message implements CustomPayload
 	public void sendToClientsTrackingAndSelf(Entity entity)
 	{
 		this.sendToClientsTracking(entity);
-		if(entity instanceof ServerPlayerEntity player)
+		if(entity instanceof ServerPlayer player)
 			this.sendToClient(player);
 	}
 

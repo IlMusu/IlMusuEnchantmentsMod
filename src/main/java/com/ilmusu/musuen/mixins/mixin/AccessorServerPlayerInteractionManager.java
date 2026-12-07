@@ -1,16 +1,16 @@
 package com.ilmusu.musuen.mixins.mixin;
 
-import net.minecraft.server.network.ServerPlayerInteractionManager;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayerGameMode;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(ServerPlayerInteractionManager.class)
+@Mixin(ServerPlayerGameMode.class)
 public interface AccessorServerPlayerInteractionManager
 {
-    @Accessor("miningPos")
+    @Accessor("destroyPos")
     BlockPos getCurrentMiningPos();
 
-    @Accessor("mining")
+    @Accessor("isDestroyingBlock")
     boolean isMining();
 }

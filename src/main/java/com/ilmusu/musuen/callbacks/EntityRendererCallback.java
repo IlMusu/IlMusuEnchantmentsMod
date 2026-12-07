@@ -2,18 +2,17 @@ package com.ilmusu.musuen.callbacks;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.world.entity.Entity;
 
 public interface EntityRendererCallback
 {
-    Event<EntityRendererCallback> AFTER = EventFactory.createArrayBacked(EntityRendererCallback.class,
-            (listeners) -> (entity, matrices, tickDelta, provider, light) ->
+    Event<EntityRendererCallback> AFTER_EXTRACTING_STATE = EventFactory.createArrayBacked(EntityRendererCallback.class,
+            (listeners) -> (entity, state, tickDelta) ->
             {
                 for (EntityRendererCallback listener : listeners)
-                    listener.handler(entity, matrices, tickDelta, provider, light);
+                    listener.handler(entity, state, tickDelta);
             });
 
-    void handler(Entity entity, MatrixStack matrices, float tickDelta, VertexConsumerProvider provider, int light);
+    void handler(Entity entity, EntityRenderState state, float tickDelta);
 }

@@ -1,8 +1,8 @@
 package com.ilmusu.musuen.networking.messages;
 
 import com.ilmusu.musuen.mixins.interfaces._IPlayerPockets;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Player;
 
 public class PocketsToggleMessage extends _Message
 {
@@ -13,27 +13,27 @@ public class PocketsToggleMessage extends _Message
         super("pockets_toggle");
     }
 
-    public PocketsToggleMessage(PlayerEntity player)
+    public PocketsToggleMessage(Player player)
     {
         this();
         this.areOpen = ((_IPlayerPockets)player).arePocketsOpen();
     }
 
     @Override
-    public PacketByteBuf encode(PacketByteBuf buf)
+    public FriendlyByteBuf encode(FriendlyByteBuf buf)
     {
         buf.writeBoolean(this.areOpen);
         return buf;
     }
 
     @Override
-    public void decode(PacketByteBuf buf)
+    public void decode(FriendlyByteBuf buf)
     {
         this.areOpen = buf.readBoolean();
     }
 
     @Override
-    public void handle(PlayerEntity player)
+    public void handle(Player player)
     {
         ((_IPlayerPockets)player).setPocketsOpen(this.areOpen);
     }

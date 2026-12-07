@@ -1,13 +1,13 @@
 package com.ilmusu.musuen.mixins.mixin;
 
-import net.minecraft.client.gui.Drawable;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.Selectable;
-import net.minecraft.client.gui.screen.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.List;
+import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.gui.screens.Screen;
 
 @Mixin(Screen.class)
 public interface AccessorScreen
@@ -15,12 +15,12 @@ public interface AccessorScreen
     @Accessor("height")
     int getHeight();
 
-    @Accessor("drawables")
-    List<Drawable> getDrawables();
+    @Accessor("renderables")
+    List<Renderable> getDrawables();
 
     @Accessor("children")
-    List<Element> getChildren();
+    List<GuiEventListener> getChildren();
 
-    @Accessor("selectables")
-    List<Selectable> getSelectables();
+    @Accessor("narratables")
+    List<NarratableEntry> getSelectables();
 }

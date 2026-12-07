@@ -1,6 +1,6 @@
 package com.ilmusu.musuen.networking.messages;
 
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 
 public abstract class _KeyBindingMessage extends _Message
 {
@@ -20,7 +20,7 @@ public abstract class _KeyBindingMessage extends _Message
     }
 
     @Override
-    public PacketByteBuf encode(PacketByteBuf buf)
+    public FriendlyByteBuf encode(FriendlyByteBuf buf)
     {
         buf.writeInt(this.action);
         buf.writeInt(this.modifiers);
@@ -28,7 +28,7 @@ public abstract class _KeyBindingMessage extends _Message
     }
 
     @Override
-    public void decode(PacketByteBuf buf)
+    public void decode(FriendlyByteBuf buf)
     {
         this.action = buf.readInt();
         this.modifiers = buf.readInt();

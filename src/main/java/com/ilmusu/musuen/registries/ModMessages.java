@@ -15,6 +15,7 @@ public class ModMessages
     private static final List<_Message> SERVER_BOUND = List.of(
         new PhasingKeyBindingMessage(),
         new ShockwaveKeyBindingMessage(),
+        new ColossusKeyBindingMessage(),
         new SkyJumpEffectMessage(),
         new PocketsToggleMessage(),
         new PlayerJumpMessage()
@@ -34,8 +35,8 @@ public class ModMessages
 
     public static void registerPayloads()
     {
-        SERVER_BOUND.forEach(message -> PayloadTypeRegistry.playC2S().register(message.ID, message.createCodec()));
-        CLIENT_BOUND.forEach(message -> PayloadTypeRegistry.playS2C().register(message.ID, message.createCodec()));
+        SERVER_BOUND.forEach(message -> PayloadTypeRegistry.serverboundPlay().register(message.ID, message.createCodec()));
+        CLIENT_BOUND.forEach(message -> PayloadTypeRegistry.clientboundPlay().register(message.ID, message.createCodec()));
     }
 
     public static class ServerHandlers

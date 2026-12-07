@@ -2,7 +2,7 @@ package com.ilmusu.musuen.callbacks;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 
 public interface PlayerHurtTiltCallback
 {
@@ -15,5 +15,5 @@ public interface PlayerHurtTiltCallback
                 return dumper;
             });
 
-    float handler(PlayerEntity player);
+    float handler(Player player);
 }

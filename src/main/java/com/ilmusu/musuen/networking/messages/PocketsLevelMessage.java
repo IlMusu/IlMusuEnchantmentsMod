@@ -1,8 +1,8 @@
 package com.ilmusu.musuen.networking.messages;
 
 import com.ilmusu.musuen.mixins.interfaces._IPlayerPockets;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Player;
 
 public class PocketsLevelMessage extends _Message
 {
@@ -13,28 +13,28 @@ public class PocketsLevelMessage extends _Message
         super("pockets_level");
     }
 
-    public PocketsLevelMessage(PlayerEntity player)
+    public PocketsLevelMessage(Player player)
     {
         this();
         this.level = ((_IPlayerPockets)player).getPocketLevel();
     }
 
     @Override
-    public PacketByteBuf encode(PacketByteBuf buf)
+    public FriendlyByteBuf encode(FriendlyByteBuf buf)
     {
         buf.writeInt(this.level);
         return buf;
     }
 
     @Override
-    public void decode(PacketByteBuf buf)
+    public void decode(FriendlyByteBuf buf)
     {
         this.level = buf.readInt();
     }
 
     @Override
-    public void handle(PlayerEntity player)
+    public void handle(Player player)
     {
-        ((_IPlayerPockets)player).updatePocketsLevel(player.getWorld(), this.level);
+        ((_IPlayerPockets)player).updatePocketsLevel(player.level(), this.level);
     }
 }

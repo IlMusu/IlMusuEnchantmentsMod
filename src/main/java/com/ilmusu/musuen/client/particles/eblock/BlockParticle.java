@@ -1,86 +1,78 @@
 package com.ilmusu.musuen.client.particles.eblock;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
-public class BlockParticle extends SpriteBillboardParticle
+@Environment(EnvType.CLIENT)
+public class BlockParticle extends SingleQuadParticle
 {
+    private final SingleQuadParticle.Layer layer;
     private final float sampleU;
     private final float sampleV;
 
-    protected BlockParticle(ClientWorld level, Vec3d pos, Vec3d vel, BlockParticleEffect options, BlockState state)
+    protected BlockParticle(ClientLevel level, Vec3 pos, Vec3 vel, BlockParticleEffect options, BlockState state)
     {
-        super(level, pos.x, pos.y, pos.z, 0.0F, 0.0F, 0.0F);
-        this.setSprite(MinecraftClient.getInstance().getBlockRenderManager().getModels().getModelParticleSprite(state));
-        this.scale = options.getSize();
-        this.maxAge = options.getLife();
+        super(level, pos.x, pos.y, pos.z, Minecraft.getInstance().getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite());
+        this.layer = SingleQuadParticle.Layer.bySprite(this.sprite);
+        this.quadSize = options.getSize();
+        this.lifetime = options.getLife();
         this.age = 0;
-        this.velocityX = vel.x;
-        this.velocityY = vel.y;
-        this.velocityZ = vel.z;
-        this.collidesWithWorld = true;
-        this.gravityStrength = options.getGravity();
+        this.xd = vel.x;
+        this.yd = vel.y;
+        this.zd = vel.z;
+        this.hasPhysics = true;
+        this.gravity = options.getGravity();
         this.sampleU = this.random.nextFloat() * 3.0f;
         this.sampleV = this.random.nextFloat() * 3.0f;
     }
 
     @Override
-    public ParticleTextureSheet getType()
+    protected SingleQuadParticle.Layer getLayer()
     {
-        return ParticleTextureSheet.TERRAIN_SHEET;
+        return this.layer;
     }
 
     @Override
-    protected float getMinU()
+    protected float getU0()
     {
-        return this.sprite.getFrameU((this.sampleU + 1.0f) / 4.0f);
+        return this.sprite.getU((this.sampleU + 1.0f) / 4.0f);
     }
 
     @Override
-    protected float getMaxU()
+    protected float getU1()
     {
-        return this.sprite.getFrameU(this.sampleU / 4.0f);
+        return this.sprite.getU(this.sampleU / 4.0f);
     }
 
     @Override
-    protected float getMinV()
+    protected float getV0()
     {
-        return this.sprite.getFrameV(this.sampleV / 4.0f);
+        return this.sprite.getV(this.sampleV / 4.0f);
     }
 
     @Override
-    protected float getMaxV()
+    protected float getV1()
     {
-        return this.sprite.getFrameV((this.sampleV + 1.0f) / 4.0f);
-    }
-
-    @Override
-    @SuppressWarnings("deprecation")
-    public int getBrightness(float tint)
-    {
-        int i = super.getBrightness(tint);
-        BlockPos pos = new BlockPos((int)this.x, (int)this.y, (int)this.z);
-        if (i == 0 && this.world.isChunkLoaded(pos))
-            return WorldRenderer.getLightmapCoordinates(this.world, pos);
-        return i;
+        return this.sprite.getV((this.sampleV + 1.0f) / 4.0f);
     }
 
     @SuppressWarnings("unused")
-    public static class Factory implements ParticleFactory<BlockParticleEffect>
+    public static class Factory implements ParticleProvider<BlockParticleEffect>
     {
-        public Factory(SpriteProvider sprite)
+        public Factory(SpriteSet sprite)
         {
         }
 
         @Override
-        public Particle createParticle(BlockParticleEffect data, ClientWorld world, double x, double y, double z, double xs, double ys, double zs)
+        public Particle createParticle(BlockParticleEffect data, ClientLevel world, double x, double y, double z, double xs, double ys, double zs, RandomSource random)
         {
-            return new BlockParticle(world, new Vec3d(x, y, z), new Vec3d(xs, ys, zs), data, data.getState());
+            return new BlockParticle(world, new Vec3(x, y, z), new Vec3(xs, ys, zs), data, data.getState());
         }
     }
 }

@@ -1,14 +1,14 @@
 package com.ilmusu.musuen.networking.messages;
 
 import com.ilmusu.musuen.enchantments.SkyJumpEnchantment;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 public class SkyJumpEffectMessage extends _Message
 {
-    private Vec3d pos;
+    private Vec3 pos;
 
     public SkyJumpEffectMessage()
     {
@@ -18,11 +18,11 @@ public class SkyJumpEffectMessage extends _Message
     public SkyJumpEffectMessage(LivingEntity jumper)
     {
         this();
-        this.pos = jumper.getPos();
+        this.pos = jumper.position();
     }
 
     @Override
-    public PacketByteBuf encode(PacketByteBuf buf)
+    public FriendlyByteBuf encode(FriendlyByteBuf buf)
     {
         buf.writeDouble(this.pos.x);
         buf.writeDouble(this.pos.y);
@@ -31,20 +31,20 @@ public class SkyJumpEffectMessage extends _Message
     }
 
     @Override
-    public void decode(PacketByteBuf buf)
+    public void decode(FriendlyByteBuf buf)
     {
-        this.pos = new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble());
+        this.pos = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
     }
 
     @Override
-    public void handle(PlayerEntity player)
+    public void handle(Player player)
     {
-        if(!player.getWorld().isClient)
+        if(!player.level().isClientSide())
         {
             this.sendToClientsTrackingAndSelf(player);
             return;
         }
 
-        SkyJumpEnchantment.spawnSkyJumpEffects(player.getWorld(), this.pos, player.getRandom());
+        SkyJumpEnchantment.spawnSkyJumpEffects(player.level(), this.pos, player.getRandom());
     }
 }

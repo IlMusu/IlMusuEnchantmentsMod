@@ -1,8 +1,9 @@
 package com.ilmusu.musuen.networking.messages;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.util.Hand;
+import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 
 public class SwingHandMessage extends _Message
 {
@@ -12,20 +13,20 @@ public class SwingHandMessage extends _Message
     }
 
     @Override
-    public PacketByteBuf encode(PacketByteBuf buf)
+    public FriendlyByteBuf encode(FriendlyByteBuf buf)
     {
         return buf;
     }
 
     @Override
-    public void decode(PacketByteBuf buf) {
+    public void decode(FriendlyByteBuf buf) {
 
     }
 
     @Override
-    public void handle(PlayerEntity player)
+    public void handle(Player player)
     {
         // Swinging the player hand
-        player.swingHand(Hand.MAIN_HAND);
+        player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
     }
 }

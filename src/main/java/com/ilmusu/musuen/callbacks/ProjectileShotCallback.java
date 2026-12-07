@@ -2,9 +2,9 @@ package com.ilmusu.musuen.callbacks;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 public interface ProjectileShotCallback
@@ -23,5 +23,5 @@ public interface ProjectileShotCallback
                     listener.handler(shooter, projectileContainer, projectile);
             });
 
-    void handler(@Nullable LivingEntity shooter, ItemStack projectileContainer, @Nullable ProjectileEntity projectile);
+    void handler(@Nullable LivingEntity shooter, ItemStack projectileContainer, @Nullable Projectile projectile);
 }

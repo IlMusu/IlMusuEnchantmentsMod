@@ -2,7 +2,7 @@ package com.ilmusu.musuen.callbacks;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 
 public interface PlayerDropInventoryCallback
 {
@@ -13,5 +13,5 @@ public interface PlayerDropInventoryCallback
                     listener.handler(player);
             });
 
-    void handler(PlayerEntity player);
+    void handler(Player player);
 }

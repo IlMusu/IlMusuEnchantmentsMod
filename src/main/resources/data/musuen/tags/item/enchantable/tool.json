@@ -2,7 +2,9 @@
   "replace": false,
   "values": [
     "#minecraft:enchantable/mining_loot",
-    "#minecraft:enchantable/sword",
+    "#minecraft:swords",
+    "#minecraft:spears",
+    "minecraft:mace",
     "#minecraft:enchantable/trident",
     "#minecraft:enchantable/bow",
     "#minecraft:enchantable/crossbow"

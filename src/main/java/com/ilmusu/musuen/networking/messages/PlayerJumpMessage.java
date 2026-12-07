@@ -1,7 +1,7 @@
 package com.ilmusu.musuen.networking.messages;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Player;
 
 public class PlayerJumpMessage extends _Message
 {
@@ -11,25 +11,25 @@ public class PlayerJumpMessage extends _Message
     }
 
     @Override
-    public PacketByteBuf encode(PacketByteBuf buf)
+    public FriendlyByteBuf encode(FriendlyByteBuf buf)
     {
         return buf;
     }
 
     @Override
-    public void decode(PacketByteBuf buf)
+    public void decode(FriendlyByteBuf buf)
     {
 
     }
 
     @Override
-    public void handle(PlayerEntity player)
+    public void handle(Player player)
     {
         // The player jumping mechanic is client side only but there are many problems with air jumps
         // Because of this reason the velocity needs to be synchronized on the server
-        player.jump();
+        player.jumpFromGround();
         // The velocity does not need to be synced with the clients
-        player.velocityDirty = false;
+        player.needsSync = false;
         // Resetting the fall distance also here
         player.fallDistance = 0.0F;
     }

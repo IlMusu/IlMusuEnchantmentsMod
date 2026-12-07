@@ -1,10 +1,10 @@
 package com.ilmusu.musuen.mixins.interfaces;
 
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 
 public interface _IEntityPersistentNbt
 {
-    NbtCompound getPNBT();
+    CompoundTag getPNBT();
 
     void clone(_IEntityPersistentNbt other);
 }

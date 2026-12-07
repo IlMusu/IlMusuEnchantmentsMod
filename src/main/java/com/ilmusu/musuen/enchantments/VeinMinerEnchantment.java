@@ -7,13 +7,11 @@ import com.ilmusu.musuen.registries.ModConfigurations;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.MiningToolItem;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.BlockPos;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,7 +24,7 @@ public class VeinMinerEnchantment
         return 10+level*level*4;
     }
 
-    protected static boolean canUseVeinMining(PlayerEntity player, BlockState state)
+    protected static boolean canUseVeinMining(Player player, BlockState state)
     {
         if(!ModConfigurations.shouldEnableVeinMining(player))
             return false;
@@ -44,12 +42,12 @@ public class VeinMinerEnchantment
                 return 1.0F;
 
             // Disable the enchantment if the player cannot use it now
-            BlockState state = player.getWorld().getBlockState(pos);
+            BlockState state = player.level().getBlockState(pos);
             if(!canUseVeinMining(player, state))
                 return 1.0F;
 
             // Check if the state the player is trying the break is suitable for the tool
-            if(!(stack.getItem() instanceof MiningToolItem) || !stack.isSuitableFor(state))
+            if(!(ModUtils.isDiggerTool(stack)) || !stack.isCorrectToolForDrops(state))
                 return 1.0F;
 
             int breakables = getMaxBreakableBlocks(level);
@@ -63,13 +61,13 @@ public class VeinMinerEnchantment
                 return true;
 
             // If the player is currently vein mining, ignore this event
-            NbtCompound nbt = ((_IEntityPersistentNbt)player).getPNBT();
-            if(nbt.contains(LABEL) && Math.abs(nbt.getInt(LABEL)-player.age) < 5)
+            CompoundTag nbt = ((_IEntityPersistentNbt)player).getPNBT();
+            if(nbt.contains(LABEL) && Math.abs(nbt.getIntOr(LABEL, 0)-player.tickCount) < 5)
                 return true;
 
             // To activate the vein mining, the tool must be suitable for the state
-            ItemStack stack = player.getMainHandStack();
-            if(!(stack.getItem() instanceof MiningToolItem) || !stack.isSuitableFor(state))
+            ItemStack stack = player.getMainHandItem();
+            if(!(ModUtils.isDiggerTool(stack)) || !stack.isCorrectToolForDrops(state))
                 return true;
 
             // Computing the total blocks that the VeinMiner enchantments on the stack can break
@@ -82,7 +80,7 @@ public class VeinMinerEnchantment
                 return true;
 
             // Marking the player as using vein mining
-            nbt.putInt(LABEL, player.age);
+            nbt.putInt(LABEL, player.tickCount);
 
             List<BlockPos> posesToCheck = new ArrayList<>();
             posesToCheck.add(pos);
@@ -95,9 +93,9 @@ public class VeinMinerEnchantment
                     for(int y=-1; y<=1; ++y)
                         for(int z =-1; z<=1; ++z)
                         {
-                            BlockPos newPos = cachedPos.add(x, y, z);
+                            BlockPos newPos = cachedPos.offset(x, y, z);
 
-                            if(newPos.getSquaredDistance(pos) > 4096)
+                            if(newPos.distSqr(pos) > 4096)
                                 continue;
 
                             if(world.getBlockState(newPos).getBlock() == state.getBlock())

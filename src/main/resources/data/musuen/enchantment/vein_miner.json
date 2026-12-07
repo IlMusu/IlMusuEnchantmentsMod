@@ -2,7 +2,7 @@
   "description": {
     "translate": "enchantment.musuen.vein_miner"
   },
-  "supported_items": "#musuen:enchantable/vein_miner",
+  "supported_items": "#minecraft:enchantable/mining_loot",
   "weight": 2,
   "max_level": 3,
   "min_cost": {

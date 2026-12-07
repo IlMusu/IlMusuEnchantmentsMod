@@ -3,8 +3,8 @@
     "translate": "enchantment.musuen.laceration",
     "color": "dark_purple"
   },
-  "supported_items": "#minecraft:enchantable/sharp_weapon",
-  "primary_items": "#minecraft:enchantable/sword",
+  "supported_items": "#musuen:enchantable/slashing_weapon",
+  "primary_items": "#minecraft:swords",
   "weight": 2,
   "max_level": 5,
   "min_cost": {

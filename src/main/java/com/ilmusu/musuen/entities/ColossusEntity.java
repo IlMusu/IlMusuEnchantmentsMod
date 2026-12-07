@@ -1,36 +1,40 @@
 package com.ilmusu.musuen.entities;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.core.UUIDUtil;
 import com.ilmusu.musuen.client.particles.colored.ColoredParticleEffect;
 import com.ilmusu.musuen.client.particles.eblock.BlockParticleEffect;
 import com.ilmusu.musuen.entities.utils._IAdditionalSpawnData;
 import com.ilmusu.musuen.mixins.interfaces._IModDamageSources;
 import com.ilmusu.musuen.registries.ModEntities;
 import com.ilmusu.musuen.utils.ModUtils;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.attribute.EntityAttributeInstance;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import com.mojang.datafixers.util.Pair;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class ColossusEntity extends Entity implements _IAdditionalSpawnData
 {
@@ -48,15 +52,14 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
 
     protected List<UUID> partsUUID = new ArrayList<>();
 
-    public ColossusEntity(EntityType<?> type, World world)
+    public ColossusEntity(EntityType<?> type, Level world)
     {
         super(type, world);
-        this.ignoreCameraFrustum = true;
-        this.noClip = true;
+        this.noPhysics = true;
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder)
+    protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
     }
 
@@ -85,7 +88,7 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
         this.facing = facing;
     }
 
-    public Direction getFacing()
+    public Direction getNearestViewDirection()
     {
         return this.facing;
     }
@@ -93,14 +96,14 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
     public void setOwner(Entity owner)
     {
         this.owner = owner;
-        this.ownerUUID = this.owner.getUuid();
+        this.ownerUUID = this.owner.getUUID();
     }
 
     public Entity getOwner()
     {
         if(this.owner != null && !this.owner.isRemoved())
             return this.owner;
-        if (this.ownerUUID != null && this.getWorld() instanceof ServerWorld serverWorld)
+        if (this.ownerUUID != null && this.level() instanceof ServerLevel serverWorld)
             this.owner = serverWorld.getEntity(this.ownerUUID);
         return this.owner;
     }
@@ -118,15 +121,15 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
     {
         super.tick();
 
-        if(this.age < DAMAGE_AFTER_TICKS)
+        if(this.tickCount < DAMAGE_AFTER_TICKS)
         {
-            if(this.getWorld().isClient)
+            if(this.level().isClientSide())
                 spawnRumblingParticles();
         }
 
-        if(!this.hasDoneDamage && this.age > DAMAGE_AFTER_TICKS)
+        if(!this.hasDoneDamage && this.tickCount > DAMAGE_AFTER_TICKS)
         {
-            if(this.getWorld().isClient)
+            if(this.level().isClientSide())
                 spawnExplosionParticles();
             else
             {
@@ -134,72 +137,72 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
                 this.spawnParts();
 
                 // Damaging all the entities
-                List<Entity> entities = this.getWorld().getOtherEntities(this,
+                List<Entity> entities = this.level().getEntities(this,
                         getBoxForDamage(), (entity) -> entity instanceof Entity);
                 if(!entities.isEmpty())
                 {
                     DamageSource source = createDamageSource();
                     float damage = this.computeStackDamage() * (this.getLevel())*2.0F;
                     for(Entity entity : entities)
-                        entity.damage(source, damage);
+                        entity.hurt(source, damage);
                 }
             }
 
             this.hasDoneDamage = true;
         }
 
-        if(this.age > DEATH_AFTER_TICKS)
+        if(this.tickCount > DEATH_AFTER_TICKS)
             this.remove(RemovalReason.DISCARDED);
     }
 
-    protected Box getBoxForDamage()
+    protected AABB getBoxForDamage()
     {
-        Direction facing = getFacing();
+        Direction facing = getNearestViewDirection();
         Direction side1 = Direction.values()[(facing.ordinal()+2)%Direction.values().length];
         Direction side2 = Direction.values()[(side1.ordinal()+2)%Direction.values().length];
-        Pair<Float, Float> scale = getDimensionsScale(getLevel(), getFacing(), false);
-        float width = ModEntities.COLOSSUS_PART.getHeight()*scale.getLeft();
-        float height = ModEntities.COLOSSUS_PART.getHeight()*scale.getRight()*3;
+        Pair<Float, Float> scale = getDimensionsScale(getLevel(), getNearestViewDirection(), false);
+        float width = ModEntities.COLOSSUS_PART.getHeight()*scale.getFirst();
+        float height = ModEntities.COLOSSUS_PART.getHeight()*scale.getSecond()*3;
 
-        Vec3d v0 = new Vec3d(facing.getUnitVector());
-        Vec3d v1 = new Vec3d(side1.getUnitVector());
-        Vec3d v2 = new Vec3d(side2.getUnitVector());
+        Vec3 v0 = new Vec3(facing.step());
+        Vec3 v1 = new Vec3(side1.step());
+        Vec3 v2 = new Vec3(side2.step());
 
-        Vec3d heightVec = v0.multiply(height);
-        Vec3d sideVec = v1.add(v2).multiply(width).multiply(0.5);
-        Box box = new Box(0, 0, 0, 0, 0, 0);
-        box = box.stretch(heightVec.x, heightVec.y, heightVec.z);
-        box = box.expand(sideVec.x, sideVec.y, sideVec.z);
-        return box.offset(this.getPos());
+        Vec3 heightVec = v0.scale(height);
+        Vec3 sideVec = v1.add(v2).scale(width).scale(0.5);
+        AABB box = new AABB(0, 0, 0, 0, 0, 0);
+        box = box.expandTowards(heightVec.x, heightVec.y, heightVec.z);
+        box = box.inflate(sideVec.x, sideVec.y, sideVec.z);
+        return box.move(this.position());
     }
 
     protected void spawnParts()
     {
-        Direction facing = getFacing();
-        Vec3d dir = new Vec3d(facing.getUnitVector());
-        Pair<Float, Float> scale = getDimensionsScale(getLevel(), getFacing(), true);
-        float width = ModEntities.COLOSSUS_PART.getWidth()*scale.getLeft();
-        float height = ModEntities.COLOSSUS_PART.getHeight()*scale.getRight();
+        Direction facing = getNearestViewDirection();
+        Vec3 dir = new Vec3(facing.step());
+        Pair<Float, Float> scale = getDimensionsScale(getLevel(), getNearestViewDirection(), true);
+        float width = ModEntities.COLOSSUS_PART.getWidth()*scale.getFirst();
+        float height = ModEntities.COLOSSUS_PART.getHeight()*scale.getSecond();
 
-        Vec3d start = this.getPos();
+        Vec3 start = this.position();
         if(facing == Direction.DOWN)
             start = start.add(0, -width, 0);
         else if(facing != Direction.UP)
-            start = start.add(0, -height/2, 0).add(dir.multiply(width/2));
+            start = start.add(0, -height/2, 0).add(dir.scale(width/2));
 
         for(int i=0; i<3; ++i)
         {
             ColossusPartEntity part = ColossusPartEntity.fromColossus(this);
-            part.setPosition(start.add(dir.multiply(width*i)));
-            this.getWorld().spawnEntity(part);
+            part.setPos(start.add(dir.scale(width*i)));
+            this.level().addFreshEntity(part);
 
-            this.partsUUID.add(part.getUuid());
+            this.partsUUID.add(part.getUUID());
         }
     }
 
     protected void removeParts()
     {
-        ServerWorld server = (ServerWorld)this.getWorld();
+        ServerLevel server = (ServerLevel)this.level();
         for(UUID uuid : this.partsUUID)
             server.getEntity(uuid).remove(RemovalReason.DISCARDED);
     }
@@ -211,28 +214,28 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
         if(!isRemoved() || reason != RemovalReason.DISCARDED)
             return;
 
-        if(!this.getWorld().isClient)
+        if(this.level() instanceof ServerLevel world)
         {
             // Returning the owner or dropping
-            if(getOwner() instanceof PlayerEntity living && !living.isRemoved())
+            if(getOwner() instanceof Player living && !living.isRemoved())
                 ModUtils.mergeStackOrDrop(this.getColossusStack(), living);
             else
-                this.dropStack(this.getColossusStack(), 0.1F);
+                this.spawnAtLocation(world, this.getColossusStack(), 0.1F);
             // Removing the parts manually
             this.removeParts();
         }
     }
 
     @Override
-    public void onRemoved()
+    public void onClientRemoval()
     {
-        super.onRemoved();
+        super.onClientRemoval();
         spawnDespawnParticles();
     }
 
     protected BlockState getOnState()
     {
-        return this.getWorld().getBlockState(this.getBlockPos().offset(getFacing().getOpposite()));
+        return this.level().getBlockState(this.blockPosition().relative(getNearestViewDirection().getOpposite()));
     }
 
     protected void spawnRumblingParticles()
@@ -246,17 +249,17 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
 
             for(int i=0; i<5; ++i)
             {
-                Vec3d pos = this.getPos().add(0,0.2,0).add(ModUtils.randomInCircle(this.random, 1.0F));
-                Vec3d vel = ModUtils.randomInCircle(this.random, 0.2F);
-                this.getWorld().addParticle(particle, pos.x, pos.y, pos.z, vel.x, Math.abs(vel.y)+0.1F, vel.z);
+                Vec3 pos = this.position().add(0,0.2,0).add(ModUtils.randomInCircle(this.random, 1.0F));
+                Vec3 vel = ModUtils.randomInCircle(this.random, 0.2F);
+                this.level().addParticle(particle, pos.x, pos.y, pos.z, vel.x, Math.abs(vel.y)+0.1F, vel.z);
             }
         }
 
         if(this.random.nextBoolean())
         {
             float pitch = ModUtils.range(this.random, 0.8F, 1.2F);
-            SoundEvent sound = state.getSoundGroup().getBreakSound();
-            this.getWorld().playSound(getX(), getY(), getZ(), sound, SoundCategory.BLOCKS, 1.0F, pitch, false);
+            SoundEvent sound = state.getSoundType().getBreakSound();
+            this.level().playLocalSound(getX(), getY(), getZ(), sound, SoundSource.BLOCKS, 1.0F, pitch, false);
         }
     }
 
@@ -269,16 +272,16 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
             {
                 int life = ModUtils.range(this.random, 30, 40);
                 float size = ModUtils.range(this.random, 0.07F, 0.13F);
-                Vec3d pos = this.getPos().add(0, this.random.nextFloat() * 2, 0).add(ModUtils.randomInCircle(this.random, 0.4F));
-                Vec3d vel = ModUtils.randomInCircle(this.random, 0.3F);
+                Vec3 pos = this.position().add(0, this.random.nextFloat() * 2, 0).add(ModUtils.randomInCircle(this.random, 0.4F));
+                Vec3 vel = ModUtils.randomInCircle(this.random, 0.3F);
                 BlockParticleEffect particle = new BlockParticleEffect(state).life(life).size(size).gravity(0.7F);
-                this.getWorld().addParticle(particle, pos.x, pos.y, pos.z, vel.x, Math.abs(vel.y) + 0.2F, vel.z);
+                this.level().addParticle(particle, pos.x, pos.y, pos.z, vel.x, Math.abs(vel.y) + 0.2F, vel.z);
             }
         }
 
         float pitch = ModUtils.range(this.random, 0.8F, 1.2F);
-        SoundEvent sound = state.getSoundGroup().getBreakSound();
-        this.getWorld().playSound(getX(), getY(), getZ(), sound, SoundCategory.BLOCKS, 1.4F, pitch, false);
+        SoundEvent sound = state.getSoundType().getBreakSound();
+        this.level().playLocalSound(getX(), getY(), getZ(), sound, SoundSource.BLOCKS, 1.4F, pitch, false);
     }
 
     protected void spawnDespawnParticles()
@@ -287,34 +290,40 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
         {
             int life = ModUtils.range(this.random, 30, 40);
             float size = ModUtils.range(this.random, 0.15F, 0.30F);
-            Vec3d pos = this.getPos().add(0,this.random.nextFloat()*2,0).add(ModUtils.randomInCircle(this.random, 0.4F));
-            Vec3d vel = ModUtils.randomInCircle(this.random, 0.1F);
+            Vec3 pos = this.position().add(0,this.random.nextFloat()*2,0).add(ModUtils.randomInCircle(this.random, 0.4F));
+            Vec3 vel = ModUtils.randomInCircle(this.random, 0.1F);
             ColoredParticleEffect particle = new ColoredParticleEffect(Color.DARK_GRAY).life(life).size(size).gravity(0.7F);
-            this.getWorld().addParticle(particle, pos.x, pos.y, pos.z, vel.x, vel.y+0.1, vel.z);
+            this.level().addParticle(particle, pos.x, pos.y, pos.z, vel.x, vel.y+0.1, vel.z);
         }
     }
 
     protected DamageSource createDamageSource()
     {
-        return ((_IModDamageSources)this.getWorld().getDamageSources()).colossus(this.getOwner());
+        return ((_IModDamageSources)this.level().damageSources()).colossus(this.getOwner());
     }
 
     protected float computeStackDamage()
     {
-        EntityAttributeInstance instance = new EntityAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE, (instance1) -> {});
+        AttributeInstance instance = new AttributeInstance(Attributes.ATTACK_DAMAGE, (instance1) -> {});
         instance.setBaseValue(0.0F);
-        this.getColossusStack().applyAttributeModifiers(EquipmentSlot.MAINHAND, (attribute, modifier) ->
+        this.getColossusStack().forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) ->
         {
-            if(attribute.matches(EntityAttributes.GENERIC_ATTACK_DAMAGE) && !instance.hasModifier(modifier.id()))
-                instance.addTemporaryModifier(modifier);
+            if(attribute.is(Attributes.ATTACK_DAMAGE) && !instance.hasModifier(modifier.id()))
+                instance.addTransientModifier(modifier);
         });
         return (float)instance.getValue();
     }
 
     @Override
-    public boolean shouldRender(double distance)
+    public boolean shouldRenderAtSqrDistance(double distance)
     {
         return true;
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel world, DamageSource source, float amount)
+    {
+        return false;
     }
 
     @Override
@@ -324,54 +333,49 @@ public class ColossusEntity extends Entity implements _IAdditionalSpawnData
     }
 
     @Override
-    public NbtCompound writeSpawnData(NbtCompound nbt)
+    public CompoundTag writeSpawnData(CompoundTag nbt)
     {
-        nbt.putInt("age", this.age);
-        nbt.put("colossus_stack", this.getColossusStack().encodeAllowEmpty(this.getRegistryManager()));
-        nbt.putInt("facing", this.getFacing().ordinal());
+        nbt.putInt("age", this.tickCount);
+        nbt.store("colossus_stack", ItemStack.OPTIONAL_CODEC, this.registryAccess().createSerializationContext(NbtOps.INSTANCE), this.getColossusStack());
+        nbt.putInt("facing", this.getNearestViewDirection().ordinal());
         nbt.putInt("level", this.getLevel());
         nbt.putBoolean("has_done_damage", this.hasDoneDamage);
-        nbt.putFloat("yaw", this.getYaw());
+        nbt.putFloat("yaw", this.getYRot());
         return nbt;
     }
 
     @Override
-    public void readSpawnData(NbtCompound nbt)
+    public void readSpawnData(CompoundTag nbt)
     {
-        this.age = nbt.getInt("age");
-        this.setColossusStack(ItemStack.fromNbtOrEmpty(this.getRegistryManager(), nbt.getCompound("colossus_stack")));
-        this.setFacing(Direction.values()[nbt.getInt("facing")]);
-        this.setLevel(nbt.getInt("level"));
-        this.setYaw(nbt.getFloat("yaw"));
+        this.tickCount = nbt.getIntOr("age", 0);
+        this.setColossusStack(nbt.read("colossus_stack", ItemStack.OPTIONAL_CODEC, this.registryAccess().createSerializationContext(NbtOps.INSTANCE)).orElse(ItemStack.EMPTY));
+        this.setFacing(Direction.values()[nbt.getIntOr("facing", 0)]);
+        this.setLevel(nbt.getIntOr("level", 0));
+        this.setYRot(nbt.getFloatOr("yaw", 0.0F));
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt)
+    protected void addAdditionalSaveData(ValueOutput output)
     {
-        nbt.putInt("age", this.age);
-        nbt.putUuid("owner_uuid", this.ownerUUID);
-        nbt.put("colossus_stack", this.getColossusStack().encodeAllowEmpty(this.getRegistryManager()));
-        nbt.putInt("facing", this.getFacing().ordinal());
-        nbt.putInt("level", this.getLevel());
-        nbt.putBoolean("has_done_damage", this.hasDoneDamage);
-        NbtCompound parts_uuids = new NbtCompound();
-        for(int i=0; i<this.partsUUID.size(); ++i)
-            parts_uuids.putUuid("uuid_"+i, this.partsUUID.get(i));
-        nbt.put("parts", parts_uuids);
+        output.putInt("age", this.tickCount);
+        output.storeNullable("owner_uuid", UUIDUtil.CODEC, this.ownerUUID);
+        output.store("colossus_stack", ItemStack.OPTIONAL_CODEC, this.getColossusStack());
+        output.putInt("facing", this.getNearestViewDirection().ordinal());
+        output.putInt("level", this.getLevel());
+        output.putBoolean("has_done_damage", this.hasDoneDamage);
+        output.store("parts", UUIDUtil.CODEC.listOf(), this.partsUUID);
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt)
+    protected void readAdditionalSaveData(ValueInput input)
     {
-        this.age = nbt.getInt("age");
-        this.ownerUUID = nbt.getUuid("owner_uuid");
-        this.setColossusStack(ItemStack.fromNbtOrEmpty(this.getRegistryManager(), nbt.getCompound("colossus_stack")));
-        this.setFacing(Direction.values()[nbt.getInt("facing")]);
-        this.setLevel(nbt.getInt("level"));
-        this.hasDoneDamage = nbt.getBoolean("has_done_damage");
+        this.tickCount = input.getIntOr("age", 0);
+        this.ownerUUID = input.read("owner_uuid", UUIDUtil.CODEC).orElse(null);
+        this.setColossusStack(input.read("colossus_stack", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
+        this.setFacing(Direction.values()[input.getIntOr("facing", 0)]);
+        this.setLevel(input.getIntOr("level", 0));
+        this.hasDoneDamage = input.getBooleanOr("has_done_damage", false);
         this.partsUUID.clear();
-        NbtCompound parts = nbt.getCompound("parts");
-        for(int i=0; i<parts.getSize(); ++i)
-            this.partsUUID.add(parts.getUuid("uuid_"+i));
+        this.partsUUID.addAll(input.read("parts", UUIDUtil.CODEC.listOf()).orElse(List.of()));
     }
 }

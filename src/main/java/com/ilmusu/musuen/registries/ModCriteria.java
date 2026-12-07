@@ -2,7 +2,8 @@ package com.ilmusu.musuen.registries;
 
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.advancements.criteria.DemonicEnchantCriterion;
-import net.minecraft.advancement.criterion.Criteria;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 public class ModCriteria
 {
@@ -10,6 +11,6 @@ public class ModCriteria
 
     public static void register()
     {
-        Criteria.register(Resources.identifier("demonic_enchantment").toString(), DEMONIC_ENCHANTMENT);
+        Registry.register(BuiltInRegistries.TRIGGER_TYPES, Resources.identifier("demonic_enchantment"), DEMONIC_ENCHANTMENT);
     }
 }

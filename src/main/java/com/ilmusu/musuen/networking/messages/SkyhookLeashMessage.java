@@ -2,9 +2,9 @@ package com.ilmusu.musuen.networking.messages;
 
 import com.ilmusu.musuen.enchantments.SkyhookEnchantment;
 import com.ilmusu.musuen.mixins.interfaces._IEntityPersistentNbt;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 public class SkyhookLeashMessage extends _Message
 {
@@ -26,7 +26,7 @@ public class SkyhookLeashMessage extends _Message
     }
 
     @Override
-    public PacketByteBuf encode(PacketByteBuf buf)
+    public FriendlyByteBuf encode(FriendlyByteBuf buf)
     {
         buf.writeInt(this.leashedID);
         buf.writeInt(this.holderID);
@@ -35,7 +35,7 @@ public class SkyhookLeashMessage extends _Message
     }
 
     @Override
-    public void decode(PacketByteBuf buf)
+    public void decode(FriendlyByteBuf buf)
     {
         this.leashedID = buf.readInt();
         this.holderID = buf.readInt();
@@ -43,9 +43,9 @@ public class SkyhookLeashMessage extends _Message
     }
 
     @Override
-    public void handle(PlayerEntity player)
+    public void handle(Player player)
     {
-        Entity leashed = player.getWorld().getEntityById(this.leashedID);
+        Entity leashed = player.level().getEntity(this.leashedID);
         if(leashed == null)
             return;
 

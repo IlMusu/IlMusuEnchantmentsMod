@@ -1,8 +1,8 @@
 package com.ilmusu.musuen.networking.messages;
 
 import com.ilmusu.musuen.enchantments.BerserkerEnchantment;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Player;
 
 public class BerserkOverlayMessage extends _Message
 {
@@ -20,20 +20,20 @@ public class BerserkOverlayMessage extends _Message
     }
 
     @Override
-    public PacketByteBuf encode(PacketByteBuf buf)
+    public FriendlyByteBuf encode(FriendlyByteBuf buf)
     {
         buf.writeInt(this.duration);
         return buf;
     }
 
     @Override
-    public void decode(PacketByteBuf buf)
+    public void decode(FriendlyByteBuf buf)
     {
         this.duration = buf.readInt();
     }
 
     @Override
-    public void handle(PlayerEntity player)
+    public void handle(Player player)
     {
         BerserkerEnchantment.BerserkerOverlayRendering.setBerserkOverlay(this.duration);
     }

@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.ilmusu.musuen.mixins.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "mixins": [
     "AccessorCrossbowItem",
     "AccessorPersistentProjectileEntity",
@@ -44,12 +44,14 @@
   "client": [
     "AccessorClientPlayerInteractionManager",
     "AccessorHandledScreen",
+    "AccessorRecipeBookScreen",
     "AccessorScreen",
-    "CustomCallbacksMixins$EntityRenderDispatcherCallbacks",
+    "CustomCallbacksMixins$EntityRendererCallbacks",
+    "CustomCallbacksMixins$CameraCallbacks",
     "CustomCallbacksMixins$GameRendererCallbacks",
     "CustomCallbacksMixins$HeldItemRendererMixins",
-    "CustomCallbacksMixins$InGameHudCallbacks",
     "DemonicEnchantingTableRenderingMixin$HeartRequirementsRendering",
+    "PlayerWithPockets$ClickOutsidePocketsBounds",
     "PlayerWithPockets$DisablePocketsInCreativeInventory",
     "PlayerWithPockets$RemoveStatusEffectsRenderingWhenPocketsOpen",
     "PlayerWithPockets$RenderPocketsInPlayerInventory"

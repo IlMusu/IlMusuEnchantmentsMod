@@ -51,22 +51,22 @@ At level 5, it consumes 25.00% of the max health and produces +16.0 additional d
 <br />
 The previous values assumed the player having 20 maximum health, otherwise, this formula can be used: <br />
 <b>additional_damage = (enchantment_level * 0.2) + (consumed_player_health * (2.0 + enchantment_level * 0.2))</b> <br />
-<br />
 <p>
 	<img src="https://github.com/IlMusu/IlMusuEnchantmentsMod/blob/documentation/gifs/laceration.gif?raw=true" alt="">
 </p>
 </details>
 
 This enchantment <b>can be applied to</b>:
-1. Axe Item
-2. Sword Item
+1. Sword Item
+2. Axe Item (only with the anvil)
 
 This enchantment <b>is not compatible</b> with:
 1. Sharpness Enchantment
 2. Berserker Enchantment
+3. Skewering Enchantment
 
 ## SKEWERING ENCHANTMENT (V)
-The <b><span style="color:purple">Skewering Enchantment</span></b> provides additional damage for the trident both in the case of melee attack and ranged attack. Since it is a demonic enchantment, attacking an entity with an item containing this enchantment <b>damages also the player</b>: at the maximum level, it provides +16.0 (assuming the player has 20 maximum health) additional damage and consumes 25% of the player maximum health. An important notice is that it never kills the player, <b>leaving him at half a heart</b>. <br />
+The <b><span style="color:purple">Skewering Enchantment</span></b> provides additional damage for the trident, both in the case of melee attack and ranged attack, and for the spear. Since it is a demonic enchantment, attacking an entity with an item containing this enchantment <b>damages also the player</b>: at the maximum level, it provides +16.0 (assuming the player has 20 maximum health) additional damage and consumes 25% of the player maximum health. An important notice is that it never kills the player, <b>leaving him at half a heart</b>. <br />
 
 <details>
 <summary><b>Details here</b></summary>
@@ -79,7 +79,6 @@ At level 5, it consumes 25.00% of the max health and produces +16.0 additional d
 <br />
 The previous values assumed the player having 20 maximum health, otherwise, this formula can be used: <br />
 <b>additional_damage = (enchantment_level * 0.2) + (consumed_player_health * (2.0 + enchantment_level * 0.2))</b> <br />
-<br />
 <p>
 	<img src="https://github.com/IlMusu/IlMusuEnchantmentsMod/blob/documentation/gifs/skewering.gif?raw=true" alt="">
 </p>
@@ -87,10 +86,14 @@ The previous values assumed the player having 20 maximum health, otherwise, this
 
 This enchantment <b>can be applied to</b>:
 1. Trident Item
+2. Spear Item
 
 This enchantment <b>is not compatible</b> with:
 1. Impaling Enchantment
 2. Overcharge Enchantment
+3. Sharpness Enchantment
+4. Laceration Enchantment
+5. Berserker Enchantment
 
 ## BERSERKER ENCHANTMENT (V)
 The <b><span style="color:purple">Berserker Enchantment</span></b> provides additional damage for weapon tools. When the player performs successive attacks, he fills a "rage" indicator that provides more damage. Since it is a demonic enchantment, attacking an entity with an item containing this enchantment <b>damages also the player</b>: at the maximum level and at the max rage, it provides +25.0 additional damage and consumes 10% of the player maximum health per attack. An important notice is that <b>this kills the player if he does not have enough health!</b> <br />
@@ -102,19 +105,21 @@ At level 2, it consumes 6.25% of the max health, 6 attacks for full rage, and pr
 At level 3, it consumes 7.50% of the max health, 7 attacks for full rage, and produces +15.0 additional damage. <br />
 At level 4, it consumes 8.75% of the max health, 8 attacks for full rage, and produces +20.0 additional damage. <br />
 At level 5, it consumes 10.00% of the max health, 9 attacks for full rage, and produces +25.0 additional damage. <br />
-<br />
 <p>
 	<img src="https://github.com/IlMusu/IlMusuEnchantmentsMod/blob/documentation/gifs/berserker.gif?raw=true" alt="">
 </p>
 </details>
 
 This enchantment <b>can be applied to</b>:
-1. Axe Item
-2. Sword Item
+1. Sword Item
+2. Spear Item
+3. Axe Item (only with the anvil)
+4. Mace Item (only with the anvil)
 
 This enchantment <b>is not compatible</b> with:
 1. Sharpness Enchantment
 2. Laceration Enchantment
+3. Skewering Enchantment
 
 ## UNEARTHING ENCHANTMENT (V)
 The <b><span style="color:purple">Unearthing Enchantment</span></b> makes a digger tool dig tunnels with depth and area depending on the level of the enchantments. Since it is a demonic enchantment, digging with an item containing this enchantment <b>damages also the player</b>: the tunnel will be complete only if the player has enough life. An important notice is that it never kills the player, <b>leaving him at half a heart</b>. <br />
@@ -209,7 +214,7 @@ At level 3, it consumes 30.00% of the max health and the drop probability is 15.
 </details>
 
 This enchantment <b>can be applied to</b>:
-1. Sword item
+1. Sword Item
 
 ## DEMONCTION ENCHANTMENT (V)
 The <b>Demonction Enchantment</b> is the only enchantment that is able to protect the user against demonic damage: this applies only to the demonic damage inflicted by the enchantments and not by demonic enchanting.
@@ -256,7 +261,8 @@ This enchantment <b>can be applied to</b>:
 3. Pickaxe Item
 4. Shovel Item
 5. Sword Item
-6. Triden Item
+6. Trident Item
+7. Mace Item
 
 ## POCKETED ENCHANTMENT (V)
 The <b>Pocketed Enchantment</b> adds pockets to leggings to provide additional inventory storage for the player: at the maximum level, it increases the player's inventory by 24 slots.  
@@ -668,13 +674,15 @@ The additional break speed is computed as: <br />
 
 This enchantment <b>can be applied to</b>:
 1. Sword
-2. Pickaxe
-3. Axe
-4. Shovel
-5. Hoe
-6. Trident
-7. Bow
-8. Crossbow
+2. Spear
+3. Mace
+4. Pickaxe
+5. Axe
+6. Shovel
+7. Hoe
+8. Trident
+9. Bow
+10. Crossbow
 
 This enchantment <b>is not compatible</b> with:
 1. Overcharge Enchantment
@@ -703,23 +711,26 @@ At level 3, the experience drop probability is 15% and the experience dropped is
 
 This enchantment <b>can be applied to</b>:  
 1. Sword  
-2. Pickaxe  
-3. Axe  
-4. Shovel  
-5. Hoe  
-6. Trident  
-7. Bow  
-8. Crossbow  
+2. Spear  
+3. Mace  
+4. Pickaxe  
+5. Axe  
+6. Shovel  
+7. Hoe  
+8. Trident  
+9. Bow  
+10. Crossbow  
   
 ## COLOSSUS ENCHANTMENT (III)  
-The <b>Colossus Enchantment</b> gives another ability to the sword: it can create copies of itself in the world that damage entities and are solid, which means that they provide collisions and the player can walk on them. The item is temporarily removed from the inventory of the user when creating the colossus and then it is returned to the inventory after the colossus disappears.  
+The <b>Colossus Enchantment</b> gives another ability to the sword and the spear: it can create copies of itself in the world that damage entities and are solid, which means that they provide collisions and the player can walk on them. The item is temporarily removed from the inventory of the user when creating the colossus and then it is returned to the inventory after the colossus disappears.  
+<b>The colossus enchantment ability is activated through the related keybinding</b> while holding the enchanted item: the colossus is created where the player is looking.  
   
 <details>  
 <summary><b>Details here</b></summary>  
 The size and the damage of the colossus increases with the level of the enchantment: <br />  
-At level 1, it performs 2.0x the base damage of the sword. <br />  
-At level 2, it performs 4.0x the base damage of the sword. <br />  
-At level 3, it performs 6.0x the base damage of the sword. <br />  
+At level 1, it performs 2.0x the base damage of the item. <br />  
+At level 2, it performs 4.0x the base damage of the item. <br />  
+At level 3, it performs 6.0x the base damage of the item. <br />  
 <br />  
 <p>  
     <img src="https://github.com/IlMusu/IlMusuEnchantmentsMod/blob/documentation/gifs/colossus.gif?raw=true" alt="">  
@@ -727,7 +738,8 @@ At level 3, it performs 6.0x the base damage of the sword. <br />
 </details>  
   
 This enchantment <b>can be applied to</b>:  
-1. Sword
+1. Sword  
+2. Spear
 
 ## CUSTOMIZING THE ENCHANTMENTS WITH A DATA PACK
 Since Minecraft 1.21 the enchantments are defined by data pack files. The files of this mod are located inside the mod jar at:
@@ -740,6 +752,7 @@ Among other values, each file defines:
 2. <b>anvil_cost</b>: the cost of the enchantment when using the anvil (8 = very rare, 4 = rare, 2 = uncommon, 1 = common)  
 3. <b>max_level</b>: the maximum level of the enchantment  
 4. <b>supported_items</b>: the items (or item tag) the enchantment can be applied to  
+5. <b>primary_items</b> (optional): the subset of the supported items that can get the enchantment from the enchanting table, the other supported items can get it only with the anvil  
 
 To change these values, create a data pack with the following structure:
 ```bash
@@ -752,8 +765,9 @@ The <b>pack.mcmeta</b> file contains the description of the data pack (see [here
 ```json
 {
   "pack": {
-    "pack_format": 48,
-    "description": "My enchantment tweaks"
+    "description": "My enchantment tweaks",
+    "min_format": 121,
+    "max_format": 121
   }
 }
 ```
@@ -796,16 +810,17 @@ To disable an enchantment, place a file with the same name in the data pack cont
 }
 ```
 
-The items that can be enchanted are defined by the item tags in <b>data/musuen/tags/item/enchantable/</b>. For example, the tools that can be enchanted with the Vein Miner Enchantment are defined by <b>data/musuen/tags/item/enchantable/vein_miner.json</b>. This file restricts it to pickaxes and axes: setting <b>"replace"</b> to <b>true</b> replaces the default tools, while setting it to <b>false</b> adds the listed items to them:
+The items that can be enchanted are defined by the item tags in <b>data/musuen/tags/item/enchantable/</b>. For example, the items that can be enchanted with the Overcharged and Telekinesis Enchantments are defined by <b>data/musuen/tags/item/enchantable/chargeable.json</b>. This file restricts them to bows and crossbows: setting <b>"replace"</b> to <b>true</b> replaces the default items, while setting it to <b>false</b> adds the listed items to them:
 ```json
 {
   "replace": true,
   "values": [
-    "#minecraft:pickaxes",
-    "#minecraft:axes"
+    "minecraft:bow",
+    "minecraft:crossbow"
   ]
 }
 ```
+Some enchantments use the vanilla item tags directly (for example, the Vein Miner Enchantment uses <b>#minecraft:enchantable/mining_loot</b>): to change their items without affecting the vanilla enchantments, change the <b>supported_items</b> in the enchantment file instead.
 
 A few things to keep in mind:
 1. The folder is named <b>enchantment</b> (singular): the old name <b>enchantments</b> is ignored.  

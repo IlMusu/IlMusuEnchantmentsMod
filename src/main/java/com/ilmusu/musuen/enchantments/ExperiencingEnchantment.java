@@ -8,14 +8,13 @@ import com.ilmusu.musuen.mixins.interfaces._IEntityPersistentNbt;
 import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
-import net.minecraft.entity.ExperienceOrbEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.projectile.PersistentProjectileEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.MiningToolItem;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 public class ExperiencingEnchantment
 {
@@ -35,7 +34,7 @@ public class ExperiencingEnchantment
     {
         ProjectileShotCallback.AFTER.register((shooter, stack, projectile) ->
         {
-            if(!(projectile instanceof PersistentProjectileEntity))
+            if(!(projectile instanceof AbstractArrow))
                 return;
 
             // The stack must have the enchantment
@@ -44,7 +43,7 @@ public class ExperiencingEnchantment
                 return;
 
             // Setting the tag for dropping more experience
-            NbtCompound nbt = ((_IEntityPersistentNbt)projectile).getPNBT();
+            CompoundTag nbt = ((_IEntityPersistentNbt)projectile).getPNBT();
             nbt.putInt(EXPERIENCING_TAG, level);
         });
 
@@ -52,17 +51,17 @@ public class ExperiencingEnchantment
         {
             int experiencingLevel = 0;
             // Getting the correct level from the correct source
-            if(source.getSource() instanceof PersistentProjectileEntity projectile)
+            if(source.getDirectEntity() instanceof AbstractArrow projectile)
             {
-                NbtCompound nbt = ((_IEntityPersistentNbt)projectile).getPNBT();
-                experiencingLevel = nbt.getInt(EXPERIENCING_TAG);
+                CompoundTag nbt = ((_IEntityPersistentNbt)projectile).getPNBT();
+                experiencingLevel = nbt.getIntOr(EXPERIENCING_TAG, 0);
                 nbt.remove(EXPERIENCING_TAG);
             }
-            else if(source.getAttacker() instanceof LivingEntity living)
+            else if(source.getEntity() instanceof LivingEntity living)
             {
                 // Does not activate when using a mining tool for attacking
-                ItemStack stack = living.getMainHandStack();
-                if (stack.getItem() instanceof MiningToolItem)
+                ItemStack stack = living.getMainHandItem();
+                if (ModUtils.isDiggerTool(stack))
                     return 0.0F;
                 experiencingLevel = ModEnchantmentHelper.getLevel(ModEnchantments.EXPERIENCING, stack);
             }
@@ -72,15 +71,15 @@ public class ExperiencingEnchantment
                 return 0.0F;
 
             float experience = getExperienceDropped(experiencingLevel);
-            ExperienceOrbEntity.spawn((ServerWorld) entity.getWorld(), entity.getPos(), (int)experience);
+            ExperienceOrb.award((ServerLevel) entity.level(), entity.position(), (int)experience);
             return 0.0F;
         }));
 
         PlayerBlockBreakEvents.AFTER.register(((world, player, pos, state, entity) ->
         {
             // Check the stack, should be a mining and suited for the state
-            ItemStack stack = player.getMainHandStack();
-            if(!(stack.getItem() instanceof MiningToolItem) || !stack.isSuitableFor(state))
+            ItemStack stack = player.getMainHandItem();
+            if(!(ModUtils.isDiggerTool(stack)) || !stack.isCorrectToolForDrops(state))
                 return;
 
             int level = ModEnchantmentHelper.getLevel(ModEnchantments.EXPERIENCING, stack);
@@ -89,8 +88,8 @@ public class ExperiencingEnchantment
                 return;
 
             float experience = getExperienceDropped(level);
-            Vec3d center = new Vec3d(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()+0.5);
-            ExperienceOrbEntity.spawn((ServerWorld) player.getWorld(), center, (int)experience);
+            Vec3 center = new Vec3(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()+0.5);
+            ExperienceOrb.award((ServerLevel) player.level(), center, (int)experience);
         }));
     }
 }

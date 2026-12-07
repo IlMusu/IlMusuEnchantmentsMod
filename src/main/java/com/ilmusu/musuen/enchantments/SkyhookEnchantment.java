@@ -1,5 +1,7 @@
 package com.ilmusu.musuen.enchantments;
 
+import java.util.ArrayList;
+import net.minecraft.core.UUIDUtil;
 import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.callbacks.EntityRendererCallback;
@@ -12,21 +14,15 @@ import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.LightType;
-import org.joml.Matrix4f;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.phys.Vec3;
 
 public class SkyhookEnchantment
 {
@@ -37,7 +33,7 @@ public class SkyhookEnchantment
     {
         ProjectileShotCallback.AFTER.register((shooter, container, projectile) ->
         {
-            if(!(shooter instanceof PlayerEntity player) || shooter.getWorld().isClient)
+            if(!(shooter instanceof Player player) || shooter.level().isClientSide())
                 return;
 
             int level = ModEnchantmentHelper.getEquipmentLevel(ModEnchantments.SKYHOOK, shooter);
@@ -46,19 +42,19 @@ public class SkyhookEnchantment
                 return;
 
             // Starting the skyhook
-            NbtCompound nbt = ((_IEntityPersistentNbt)player).getPNBT();
+            CompoundTag nbt = ((_IEntityPersistentNbt)player).getPNBT();
             new SkyhookLeashMessage(projectile, player, true).sendToClientsTrackingAndSelf(player);
-            nbt.putUuid(SKYHOOK_PROJECTILE, projectile.getUuid());
+            nbt.store(SKYHOOK_PROJECTILE, UUIDUtil.CODEC, projectile.getUUID());
             // Removing the leash from the player inventory
-            ItemStack leadStack = player.isCreative() ? ItemStack.EMPTY : player.getInventory().removeStack(slot, 1);
+            ItemStack leadStack = player.isCreative() ? ItemStack.EMPTY : player.getInventory().removeItem(slot, 1);
 
             int duration = 20*(level*2);
             ((_IPlayerTickers)player).addTicker(new _IPlayerTickers.Ticker(duration)
                 .onTicking((ticker) -> {
                     // Conditions for prematurely stopping the skyhook
                     boolean isProjectileInGround = (projectile instanceof AccessorPersistentProjectileEntity p && p.inGround());
-                    boolean isHoldingContainer = player.getMainHandStack() == container;
-                    boolean isHooked = nbt.getUuid(SKYHOOK_PROJECTILE).equals(projectile.getUuid());
+                    boolean isHoldingContainer = player.getMainHandItem() == container;
+                    boolean isHooked = projectile.getUUID().equals(nbt.read(SKYHOOK_PROJECTILE, UUIDUtil.CODEC).orElse(null));
                     if(isProjectileInGround || !isHoldingContainer || !isHooked || projectile.isRemoved())
                     {
                         ticker.setFinished();
@@ -66,20 +62,20 @@ public class SkyhookEnchantment
                     }
 
                     // Computing the velocity for the given projectile
-                    Vec3d diff = projectile.getPos().subtract(player.getPos());
+                    Vec3 diff = projectile.position().subtract(player.position());
                     float magnitude = ModUtils.clamp(0.0F, (float)diff.length(), 2.0F);
-                    Vec3d velocity = diff.normalize().multiply(magnitude);
+                    Vec3 velocity = diff.normalize().scale(magnitude);
 
-                    player.setVelocity(velocity);
-                    player.velocityModified = true;
+                    player.setDeltaMovement(velocity);
+                    player.syncVelocity = true;
                 })
                 .onExiting((ticker -> {
                     // Actually stopping the skyhook
                     new SkyhookLeashMessage(projectile, player, false).sendToClientsTrackingAndSelf(player);
-                    if(nbt.getUuid(SKYHOOK_PROJECTILE).equals(projectile.getUuid()))
+                    if(projectile.getUUID().equals(nbt.read(SKYHOOK_PROJECTILE, UUIDUtil.CODEC).orElse(null)))
                         nbt.remove(SKYHOOK_PROJECTILE);
                     // Putting the leash back into the player inventory
-                    player.getInventory().insertStack(leadStack);
+                    player.getInventory().add(leadStack);
                 })));
         });
     }
@@ -89,64 +85,31 @@ public class SkyhookEnchantment
     {
         public static void register()
         {
-            EntityRendererCallback.AFTER.register(((entity, matrices, tickDelta, provider, light) ->
+            EntityRendererCallback.AFTER_EXTRACTING_STATE.register(((entity, state, tickDelta) ->
             {
-                NbtCompound nbt = ((_IEntityPersistentNbt)entity).getPNBT();
+                CompoundTag nbt = ((_IEntityPersistentNbt)entity).getPNBT();
                 if(!nbt.contains(SKYHOOK_HOLDER))
                     return;
 
-                Entity holder = entity.getWorld().getEntityById(nbt.getInt(SKYHOOK_HOLDER));
-                renderLead(entity, holder, tickDelta, matrices, provider);
+                Entity holder = entity.level().getEntity(nbt.getIntOr(SKYHOOK_HOLDER, 0));
+                if(holder == null)
+                    return;
+
+                // The lead is rendered by the vanilla renderer as if the entity was leashed
+                EntityRenderState.LeashState leash = new EntityRenderState.LeashState();
+                BlockPos leashedPos = BlockPos.containing(entity.getEyePosition(tickDelta));
+                BlockPos holderPos = BlockPos.containing(holder.getEyePosition(tickDelta));
+                leash.start = entity.getPosition(tickDelta);
+                leash.end = holder.getRopeHoldPosition(tickDelta);
+                leash.startBlockLight = entity.level().getBrightness(LightLayer.BLOCK, leashedPos);
+                leash.endBlockLight = entity.level().getBrightness(LightLayer.BLOCK, holderPos);
+                leash.startSkyLight = entity.level().getBrightness(LightLayer.SKY, leashedPos);
+                leash.endSkyLight = entity.level().getBrightness(LightLayer.SKY, holderPos);
+
+                if(state.leashStates == null)
+                    state.leashStates = new ArrayList<>(1);
+                state.leashStates.add(leash);
             }));
-        }
-
-        private static void renderLead(Entity leashed, Entity holder, float tickDelta, MatrixStack matrices, VertexConsumerProvider provider)
-        {
-            matrices.push();
-            Vec3d holderLeasPos = holder.getLeashPos(tickDelta);
-            double g = MathHelper.lerp(tickDelta, leashed.prevX, leashed.getX());
-            double h = MathHelper.lerp(tickDelta, leashed.prevY, leashed.getY());
-            double i = MathHelper.lerp(tickDelta, leashed.prevZ, leashed.getZ());
-            float j = (float)(holderLeasPos.x - g);
-            float k = (float)(holderLeasPos.y - h);
-            float l = (float)(holderLeasPos.z - i);
-
-            VertexConsumer vertexConsumer = provider.getBuffer(RenderLayer.getLeash());
-            Matrix4f matrix4f = matrices.peek().getPositionMatrix();
-            float n = MathHelper.inverseSqrt(j * j + l * l) * 0.025f / 2.0f;
-            float o = l * n;
-            float p = j * n;
-
-            BlockPos blockPos = BlockPos.ofFloored(leashed.getCameraPosVec(tickDelta));
-            BlockPos blockPos2 = BlockPos.ofFloored(holder.getCameraPosVec(tickDelta));
-            int q = leashed.getWorld().getLightLevel(LightType.BLOCK, blockPos);
-            int r = leashed.getWorld().getLightLevel(LightType.BLOCK, blockPos2);
-            int s = leashed.getWorld().getLightLevel(LightType.SKY, blockPos);
-            int t = leashed.getWorld().getLightLevel(LightType.SKY, blockPos2);
-
-            for (int u = 0; u <= 24; ++u)
-                renderLeadPiece(vertexConsumer, matrix4f, j, k, l, q, r, s, t, 0.025f, 0.025f, o, p, u, false);
-            for (int u = 24; u >= 0; --u)
-                renderLeadPiece(vertexConsumer, matrix4f, j, k, l, q, r, s, t, 0.025f, 0.0f, o, p, u, true);
-
-            matrices.pop();
-        }
-
-        private static void renderLeadPiece(VertexConsumer vertexConsumer, Matrix4f positionMatrix, float f, float g, float h, int leashedEntityBlockLight, int holdingEntityBlockLight, int leashedEntitySkyLight, int holdingEntitySkyLight, float i, float j, float k, float l, int pieceIndex, boolean isLeashKnot)
-        {
-            float m = (float)pieceIndex / 24.0f;
-            int n = MathHelper.lerp(m, leashedEntityBlockLight, holdingEntityBlockLight);
-            int o = MathHelper.lerp(m, leashedEntitySkyLight, holdingEntitySkyLight);
-            int p = LightmapTextureManager.pack(n, o);
-            float q = pieceIndex % 2 == (isLeashKnot ? 1 : 0) ? 0.7f : 1.0f;
-            float r = 0.5f * q;
-            float s = 0.4f * q;
-            float t = 0.3f * q;
-            float u = f * m;
-            float v = g > 0.0f ? g * m * m : g - g * (1.0f - m) * (1.0f - m);
-            float w = h * m;
-            vertexConsumer.vertex(positionMatrix, u - k, v + j, w + l).color(r, s, t, 1.0f).light(p);
-            vertexConsumer.vertex(positionMatrix, u + k, v + i - j, w - l).color(r, s, t, 1.0f).light(p);
         }
     }
 }

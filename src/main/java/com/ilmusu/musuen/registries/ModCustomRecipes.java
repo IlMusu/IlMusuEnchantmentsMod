@@ -8,11 +8,10 @@ import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.recipes.HeadRecipe;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
-import net.minecraft.resource.Resource;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.resource.ResourceType;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,7 +25,7 @@ public class ModCustomRecipes
 
     public static void register()
     {
-        ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(new SimpleSynchronousResourceReloadListener()
+        ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new SimpleSynchronousResourceReloadListener()
         {
             @Override
             public Identifier getFabricId()
@@ -35,32 +34,32 @@ public class ModCustomRecipes
             }
 
             @Override
-            public void reload(ResourceManager manager)
+            public void onResourceManagerReload(ResourceManager manager)
             {
                 // We are realoding, clearing the previous set recipes
                 HEAD_RECIPES.clear();
 
                 // Getting all the files that end with .json in the specified folder and subfolders of other mobs
-                Map<Identifier, Resource> resources = manager.findResources("head_recipes",
+                Map<Identifier, Resource> resources = manager.listResources("head_recipes",
                         path -> path.toString().endsWith(".json"));
 
                 Gson gson = new Gson();
                 for(Identifier id : resources.keySet())
                 {
-                    try(InputStream stream = manager.getResource(id).orElseThrow().getInputStream())
+                    try(InputStream stream = manager.getResource(id).orElseThrow().open())
                     {
                         BufferedReader reader = new BufferedReader(new InputStreamReader(stream));
                         JsonObject json = gson.fromJson(reader, JsonObject.class);
 
                         // Obtaining the identifier of the mob
-                        Identifier mobIdentifier = Identifier.of(json.get("mob").getAsString());
+                        Identifier mobIdentifier = Identifier.parse(json.get("mob").getAsString());
                         // Getting or creating a new identifier
                         HeadRecipe mobHeadRecipe = getOrCreateHeadRecipe(mobIdentifier);
                         // Obtaining the list of heads
 
                         JsonArray array = json.get("head_items").getAsJsonArray();
                         for(JsonElement element : array)
-                            mobHeadRecipe.addHead(Identifier.of(element.getAsString()));
+                            mobHeadRecipe.addHead(Identifier.parse(element.getAsString()));
                     }
                     catch (IOException e)
                     {

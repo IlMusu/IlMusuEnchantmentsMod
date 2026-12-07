@@ -10,27 +10,27 @@ import com.ilmusu.musuen.registries.ModEnchantments;
 import com.ilmusu.musuen.utils.ModUtils;
 import com.ilmusu.musuen.utils.raycasting.ModRaycast;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
-import net.minecraft.loot.LootPool;
-import net.minecraft.loot.LootTables;
-import net.minecraft.loot.entry.EmptyEntry;
-import net.minecraft.loot.entry.ItemEntry;
-import net.minecraft.loot.function.EnchantRandomlyLootFunction;
-import net.minecraft.loot.function.SetCountLootFunction;
-import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.EmptyLootItem;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 public class PhasingEnchantment implements _IDemonicEnchantment
@@ -41,10 +41,10 @@ public class PhasingEnchantment implements _IDemonicEnchantment
     public static float clientTargetFov = 1.0F;
 
     @SuppressWarnings("unused")
-    public static boolean onPhasingKeyBindingPress(PlayerEntity player, int modifiers)
+    public static boolean onPhasingKeyBindingPress(Player player, int modifiers)
     {
-        long lastPhaseTick = ((_IEntityPersistentNbt)player).getPNBT().getLong(PHASING_TAG);
-        if(player.getWorld().getTime() - lastPhaseTick <= TICK_DELAY_BETWEEN_PHASING)
+        long lastPhaseTick = ((_IEntityPersistentNbt)player).getPNBT().getLongOr(PHASING_TAG, 0L);
+        if(player.level().getGameTime() - lastPhaseTick <= TICK_DELAY_BETWEEN_PHASING)
             return false;
 
         // The phasing enchantment must be present on the legs
@@ -60,8 +60,8 @@ public class PhasingEnchantment implements _IDemonicEnchantment
         if(hitResult.getType() == HitResult.Type.MISS)
             return performPlayerPhasing(player, hitResult, level);
 
-        Box box = player.getBoundingBox(player.getPose()).expand(0.3F, 0.0F, 0.3F);
-        box = box.withMinY(box.minY+0.6F);
+        AABB box = player.getLocalBoundsForPose(player.getPose()).inflate(0.3F, 0.0F, 0.3F);
+        box = box.setMinY(box.minY+0.6F);
         float travelled = ModRaycast.computeTravelDistance(player, hitResult);
         HitResult phaseResult = ModRaycast.raycastBox(player, box, travelled+0.5F, distance);
 
@@ -73,50 +73,50 @@ public class PhasingEnchantment implements _IDemonicEnchantment
         return performPlayerPhasing(player, phaseResult, level);
     }
 
-    private static boolean performPlayerPhasing(PlayerEntity player, HitResult result, int level)
+    private static boolean performPlayerPhasing(Player player, HitResult result, int level)
     {
         // Modifies the target position to make it more suitable
-        Vec3d target = result.getPos();
-        if(player.getWorld().getBlockState(BlockPos.ofFloored(target)).blocksMovement())
-            target = new Vec3d(target.getX(), ((int)target.getY())+1, target.getZ());
+        Vec3 target = result.getLocation();
+        if(ModUtils.blocksMotion(player.level().getBlockState(BlockPos.containing(target))))
+            target = new Vec3(target.x(), ((int)target.y())+1, target.z());
 
         // Prevents the teleport if the position is out of world
-        float preDistance = (float)player.getPos().distanceTo(target);
-        if(player.getWorld().isOutOfHeightLimit(BlockPos.ofFloored(target)) || preDistance < 2.0F)
+        float preDistance = (float)player.position().distanceTo(target);
+        if(player.level().isOutsideBuildHeight(BlockPos.containing(target)) || preDistance < 2.0F)
         {
-            float pitch = ModUtils.range(player.getWorld().getRandom(), 0.5F, 0.7F);
-            player.getWorld().playSoundFromEntity(null, player, SoundEvents.ENTITY_BLAZE_DEATH, SoundCategory.PLAYERS, 1.0F, pitch);
+            float pitch = ModUtils.range(player.level().getRandom(), 0.5F, 0.7F);
+            player.level().playSound(null, player, SoundEvents.BLAZE_DEATH, SoundSource.PLAYERS, 1.0F, pitch);
             return false;
         }
         
-        Vec3d finalTarget = target;
+        Vec3 finalTarget = target;
         int fovEffectTime = 13;
         ((_IPlayerTickers)player).addTicker(new _IPlayerTickers.Ticker(fovEffectTime)
             .onEntering((ticker) ->
             {
                 // The player starts to phase, registering in the nbt
-                ((_IEntityPersistentNbt)player).getPNBT().putLong(PHASING_TAG, player.getWorld().getTime()+fovEffectTime);
+                ((_IEntityPersistentNbt)player).getPNBT().putLong(PHASING_TAG, player.level().getGameTime()+fovEffectTime);
                 // Sending the message for updating the player fov
-                new PhasingSwitchMessage(true).sendToClient((ServerPlayerEntity) player);
+                new PhasingSwitchMessage(true).sendToClient((ServerPlayer) player);
 
-                Vec3d start = player.getEyePos();
-                Vec3d direction = finalTarget.subtract(start).normalize();
+                Vec3 start = player.getEyePosition();
+                Vec3 direction = finalTarget.subtract(start).normalize();
                 float distance = Math.min((float)finalTarget.subtract(start).length(), 3.0F);
                 for(float i=0; i<distance; i+=ModUtils.range(player.getRandom(), 0.7F, 1.1F))
                 {
-                    Vec3d pos = start.add(direction.multiply(i));
-                    ((ServerWorld)player.getWorld()).spawnParticles(ParticleTypes.SONIC_BOOM, pos.x, pos.y, pos.z, 1, 0.0, 0.0, 0.0, 0.0);
+                    Vec3 pos = start.add(direction.scale(i));
+                    ((ServerLevel)player.level()).sendParticles(ParticleTypes.SONIC_BOOM, pos.x, pos.y, pos.z, 1, 0.0, 0.0, 0.0, 0.0);
                 }
             })
             .onExiting((ticker) ->
             {
                 // Teleporting player
-                player.requestTeleport(finalTarget.x, finalTarget.getY(), finalTarget.getZ());
-                float pitch = ModUtils.range(player.getWorld().getRandom(), 0.8F, 1.2F);
-                player.getWorld().playSoundFromEntity(null, player, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 0.5F, pitch);
+                player.teleportTo(finalTarget.x, finalTarget.y(), finalTarget.z());
+                float pitch = ModUtils.range(player.level().getRandom(), 0.8F, 1.2F);
+                player.level().playSound(null, player, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.5F, pitch);
 
                 // Sending the message for updating the player fov
-                new PhasingSwitchMessage(false).sendToClient((ServerPlayerEntity) player);
+                new PhasingSwitchMessage(false).sendToClient((ServerPlayer) player);
 
                 // Consuming health
                 float percentage = new ModUtils.Linear(1, 0.2F, 5, 0.3F).of(level);
@@ -129,20 +129,20 @@ public class PhasingEnchantment implements _IDemonicEnchantment
 
     private static BlockHitResult offsetFromDir(BlockHitResult result)
     {
-        if(result.getSide() == Direction.UP)
+        if(result.getDirection() == Direction.UP)
         {
-            Vec3d pos = new Vec3d(result.getPos().x, result.getBlockPos().getY()+1, result.getPos().z);
-            return new BlockHitResult(pos, result.getSide(), BlockPos.ofFloored(pos), true);
+            Vec3 pos = new Vec3(result.getLocation().x, result.getBlockPos().getY()+1, result.getLocation().z);
+            return new BlockHitResult(pos, result.getDirection(), BlockPos.containing(pos), true);
         }
-        if(result.getSide() == Direction.DOWN)
+        if(result.getDirection() == Direction.DOWN)
         {
-            Vec3d pos = new Vec3d(result.getPos().x, result.getBlockPos().getY()-2.5F, result.getPos().z);
-            return new BlockHitResult(pos, result.getSide(), BlockPos.ofFloored(pos), true);
+            Vec3 pos = new Vec3(result.getLocation().x, result.getBlockPos().getY()-2.5F, result.getLocation().z);
+            return new BlockHitResult(pos, result.getDirection(), BlockPos.containing(pos), true);
         }
 
-        Vector3f offset = result.getSide().getUnitVector();
-        Vec3d pos = result.getPos().add(0, -1, 0).add(new Vec3d(offset));
-        return new BlockHitResult(pos, result.getSide(), BlockPos.ofFloored(pos), true);
+        Vector3f offset = result.getDirection().step();
+        Vec3 pos = result.getLocation().add(0, -1, 0).add(new Vec3(offset));
+        return new BlockHitResult(pos, result.getDirection(), BlockPos.containing(pos), true);
     }
 
     public static void onClientPlayerPhasing(boolean enter)
@@ -163,20 +163,20 @@ public class PhasingEnchantment implements _IDemonicEnchantment
 
         LootTableEvents.MODIFY.register(((key, builder, source, registries) ->
         {
-            if(!key.equals(LootTables.ANCIENT_CITY_CHEST))
+            if(!key.equals(BuiltInLootTables.ANCIENT_CITY))
                 return;
 
             // The enchantment might be disabled from the configuration
-            registries.getWrapperOrThrow(RegistryKeys.ENCHANTMENT).getOptional(ModEnchantments.PHASING).ifPresent(phasing ->
+            registries.lookupOrThrow(Registries.ENCHANTMENT).get(ModEnchantments.PHASING).ifPresent(phasing ->
                 // Adding enchanted book to ancient city loot table
-                builder.pool(LootPool.builder()
-                    .rolls(ConstantLootNumberProvider.create(1.0F))
-                    .with(ItemEntry.builder(Items.BOOK)
-                        .weight(5)
-                        .apply(EnchantRandomlyLootFunction.create().option(phasing)))
-                        .apply(SetCountLootFunction.builder(ConstantLootNumberProvider.create(1.0F)))
-                    .with(EmptyEntry.builder()
-                        .weight(10))
+                builder.pool(LootPool.lootPool()
+                    .setRolls(ContextIntProviders.exactly(1))
+                    .add(LootItem.lootTableItem(Items.BOOK)
+                        .setWeight(5)
+                        .apply(EnchantRandomlyFunction.randomEnchantment().withEnchantment(phasing)))
+                        .apply(SetItemCountFunction.setCount(ContextIntProviders.exactly(1)))
+                    .add(EmptyLootItem.emptyItem()
+                        .setWeight(10))
                     .build())
             );
         }));

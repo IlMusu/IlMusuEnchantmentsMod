@@ -1,7 +1,6 @@
 package com.ilmusu.musuen.mixins.mixin;
 
 import com.ilmusu.musuen.mixins.interfaces._IPlayerTickers;
-import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -10,8 +9,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.entity.player.Player;
 
-@Mixin(PlayerEntity.class)
+@Mixin(Player.class)
 public abstract class PlayerWithTickers implements _IPlayerTickers
 {
     @Unique private final List<Ticker> tickers = new ArrayList<>();

@@ -1,9 +1,9 @@
 package com.ilmusu.musuen.registries;
 
 import com.ilmusu.musuen.Resources;
-import net.minecraft.entity.damage.DamageType;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.TagKey;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageType;
 
 public class ModDamageTypeTags
 {
@@ -12,6 +12,6 @@ public class ModDamageTypeTags
 
     private static TagKey<DamageType> of(String identifier)
     {
-        return TagKey.of(RegistryKeys.DAMAGE_TYPE, Resources.identifier(identifier));
+        return TagKey.create(Registries.DAMAGE_TYPE, Resources.identifier(identifier));
     }
 }

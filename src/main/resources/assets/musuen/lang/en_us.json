@@ -80,7 +80,9 @@
   "death.attack.colossus": "%1$s was impaled by %2$s",
 
   "key.musuen.phasing_enchantment": "Phasing Enchantment Ability",
+  "key.musuen.colossus_enchantment": "Colossus Enchantment Ability",
   "key.musuen.shockwave_enchantment": "Shockwave Enchantment Ability",
+  "key.category.musuen.keybindings": "IlMusu's Enchantments",
 
   "musuen.subtitle.entity.living.elytra_wing_flap": "Elytra wing flap",
   "musuen.subtitle.entity.living.stomach_rumble": "Stomach rumble",

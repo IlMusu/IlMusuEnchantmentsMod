@@ -1,10 +1,10 @@
 package com.ilmusu.musuen.mixins.mixin;
 
 import com.ilmusu.musuen.mixins.interfaces._IEntityDeathSource;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,14 +31,14 @@ public abstract class EntityWithDeathSource implements _IEntityDeathSource
     @Mixin(LivingEntity.class)
     public abstract static class LivingEntityTrackableDrops
     {
-        @Inject(method = "drop", at = @At("HEAD"))
-        private void beforeDroppingDrops(ServerWorld world, DamageSource source, CallbackInfo ci)
+        @Inject(method = "dropAllDeathLoot", at = @At("HEAD"))
+        private void beforeDroppingDrops(ServerLevel world, DamageSource source, CallbackInfo ci)
         {
             ((_IEntityDeathSource)this).setDeathDamageSource(source);
         }
 
-        @Inject(method = "drop", at = @At("TAIL"))
-        private void afterDroppingDrops(ServerWorld world, DamageSource source, CallbackInfo ci)
+        @Inject(method = "dropAllDeathLoot", at = @At("TAIL"))
+        private void afterDroppingDrops(ServerLevel world, DamageSource source, CallbackInfo ci)
         {
             ((_IEntityDeathSource)this).setDeathDamageSource(null);
         }

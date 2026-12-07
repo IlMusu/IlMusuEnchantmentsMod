@@ -6,28 +6,28 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleType;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
-public class BlockParticleEffect implements ParticleEffect
+public class BlockParticleEffect implements ParticleOptions
 {
     public static final MapCodec<BlockParticleEffect> CODEC = RecordCodecBuilder.mapCodec((builder) -> builder.group(
-                    Codec.INT.fieldOf("state").forGetter((data) -> Block.STATE_IDS.getRawId(data.state)),
+                    Codec.INT.fieldOf("state").forGetter((data) -> Block.BLOCK_STATE_REGISTRY.getId(data.state)),
                     Codec.FLOAT.fieldOf("size").forGetter((data) -> data.size),
                     Codec.FLOAT.fieldOf("gravity").forGetter((data) -> data.gravity),
                     Codec.INT.fieldOf("life").forGetter((data) -> data.life))
-            .apply(builder, (id, s, gr, l) -> new BlockParticleEffect(Block.STATE_IDS.get(id)).size(s).life(l).gravity(gr)));
+            .apply(builder, (id, s, gr, l) -> new BlockParticleEffect(Block.BLOCK_STATE_REGISTRY.byId(id)).size(s).life(l).gravity(gr)));
 
-    public static final PacketCodec<RegistryByteBuf, BlockParticleEffect> PACKET_CODEC = PacketCodec.of(
+    public static final StreamCodec<RegistryFriendlyByteBuf, BlockParticleEffect> PACKET_CODEC = StreamCodec.ofMember(
         (effect, buffer) -> effect.write(buffer),
         (buffer) ->
         {
-            BlockState state = Block.STATE_IDS.get(buffer.readVarInt());
+            BlockState state = Block.BLOCK_STATE_REGISTRY.byId(buffer.readVarInt());
             float size = buffer.readFloat();
             float gravity = buffer.readFloat();
             int life = buffer.readInt();
@@ -68,9 +68,9 @@ public class BlockParticleEffect implements ParticleEffect
     {
         return ModParticles.BLOCK;
     }
-    public void write(PacketByteBuf buffer)
+    public void write(FriendlyByteBuf buffer)
     {
-        buffer.writeVarInt(Block.STATE_IDS.getRawId(this.state));
+        buffer.writeVarInt(Block.BLOCK_STATE_REGISTRY.getId(this.state));
         buffer.writeFloat(this.size);
         buffer.writeFloat(this.gravity);
         buffer.writeInt(this.life);

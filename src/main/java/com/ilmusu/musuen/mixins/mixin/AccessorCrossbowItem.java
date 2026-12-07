@@ -1,8 +1,8 @@
 package com.ilmusu.musuen.mixins.mixin;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 public interface AccessorCrossbowItem
 {
     @SuppressWarnings("unused")
-    @Invoker("getPullProgress")
+    @Invoker("getPowerForTime")
     static float getPullProgressAccess(int useTicks, ItemStack stack, LivingEntity user)
     {
         return 0;

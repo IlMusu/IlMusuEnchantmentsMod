@@ -1,5 +1,6 @@
 package com.ilmusu.musuen.enchantments;
 
+import com.ilmusu.musuen.utils.ModUtils;
 import com.ilmusu.musuen.callbacks.LivingEntityDamageCallback;
 import com.ilmusu.musuen.callbacks.PlayerHurtTiltCallback;
 import com.ilmusu.musuen.enchantments.utils.ModEnchantmentHelper;
@@ -7,12 +8,12 @@ import com.ilmusu.musuen.registries.ModConfigurations;
 import com.ilmusu.musuen.registries.ModDamageTypeTags;
 import com.ilmusu.musuen.registries.ModDamageTypes;
 import com.ilmusu.musuen.registries.ModEnchantments;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Pair;
 import org.apache.commons.lang3.mutable.MutableFloat;
 
 import java.util.concurrent.atomic.AtomicInteger;
+import com.mojang.datafixers.util.Pair;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.item.ItemStack;
 
 public class DemonctionEnchantment
 {
@@ -52,27 +53,27 @@ public class DemonctionEnchantment
         LivingEntityDamageCallback.BEFORE_PROTECTION.register(((entity, source, damage) ->
         {
             // Check if the source is the right one for the demonction protection
-            if(!(source.isIn(ModDamageTypeTags.IS_DEMONIC)) || source.isIn(ModDamageTypeTags.BYPASSES_DEMONCTION))
+            if(!(source.is(ModDamageTypeTags.IS_DEMONIC)) || source.is(ModDamageTypeTags.BYPASSES_DEMONCTION))
                 return damage;
 
             // Computes the total demonction on the armor
-            Pair<Float, Integer> demonction = getDemonctionAmount(entity.getArmorItems(), source);
-            float demonctionAmount = demonction.getLeft();
+            Pair<Float, Integer> demonction = getDemonctionAmount(ModUtils.getArmorStacks(entity), source);
+            float demonctionAmount = demonction.getFirst();
             if(demonctionAmount == 0.0F)
                 return damage;
 
             // Returns the remaining damage
-            int level = demonction.getRight();
+            int level = demonction.getSecond();
             return Math.max(getDemonctionGranularity(level), damage-demonctionAmount);
         }));
 
         PlayerHurtTiltCallback.EVENT.register((player) ->
         {
-            DamageSource lastDamage = player.getRecentDamageSource();
+            DamageSource lastDamage = player.getLastDamageSource();
             if(lastDamage == null)
                 return 1.0F;
 
-            if(!lastDamage.isOf(ModDamageTypes.DEMONIC_DAMAGE))
+            if(!lastDamage.is(ModDamageTypes.DEMONIC_DAMAGE))
                 return 1.0F;
 
             float defaultDumper = ModConfigurations.getDemonicDamageDefaultCameraDumping();

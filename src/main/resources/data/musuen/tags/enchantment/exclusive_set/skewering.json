@@ -5,6 +5,7 @@
     {
       "id": "musuen:overcharged",
       "required": false
-    }
+    },
+    "#minecraft:exclusive_set/damage"
   ]
 }

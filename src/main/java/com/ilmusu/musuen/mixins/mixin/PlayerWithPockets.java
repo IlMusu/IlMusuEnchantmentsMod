@@ -1,37 +1,37 @@
 package com.ilmusu.musuen.mixins.mixin;
 
+import net.minecraft.util.Prediction;
 import com.ilmusu.musuen.Resources;
 import com.ilmusu.musuen.callbacks.PlayerDropInventoryCallback;
 import com.ilmusu.musuen.mixins.interfaces._IPlayerPockets;
 import com.ilmusu.musuen.networking.messages.PocketsLevelMessage;
 import com.ilmusu.musuen.networking.messages.PocketsToggleMessage;
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ButtonTextures;
-import net.minecraft.client.gui.screen.ingame.AbstractInventoryScreen;
-import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.client.gui.screen.recipebook.RecipeBookWidget;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.TexturedButtonWidget;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.world.World;
-import org.spongepowered.asm.mixin.Final;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ImageButton;
+import net.minecraft.client.gui.components.WidgetSprites;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
+import net.minecraft.client.gui.screens.inventory.EffectsInInventory;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.ItemStackWithSlot;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -41,11 +41,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.ArrayList;
 import java.util.List;
 
-@Mixin(PlayerEntity.class)
+@Mixin(Player.class)
 public abstract class PlayerWithPockets implements _IPlayerPockets
 {
     // The inventory containing the items in the pockets
-    @Unique private final SimpleInventory pockets = new SimpleInventory(20);
+    @Unique private final SimpleContainer pockets = new SimpleContainer(20);
     // The slots in the player inventory, they need to be stored because the indexes might change
     @Unique private final List<PocketSlot> slots = new ArrayList<>(20);
 
@@ -55,7 +55,7 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
     @Unique private boolean arePocketsOpen = false;
 
     @Override
-    public Inventory getPockets()
+    public Container getPockets()
     {
         return this.pockets;
     }
@@ -75,7 +75,7 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
     @Override
     public void updatePocketSlot(PocketSlot slot)
     {
-        this.slots.add(slot.getIndex(), slot);
+        this.slots.add(slot.getContainerSlot(), slot);
     }
 
     @Override
@@ -88,13 +88,13 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
         for(PocketSlot slot : this.slots)
             slot.arePocketsOpen = this.arePocketsOpen;
 
-        PlayerEntity player = (PlayerEntity)(Object)this;
-        if(player.getWorld().isClient)
+        Player player = (Player)(Object)this;
+        if(player.level().isClientSide())
             new PocketsToggleMessage(player).sendToServer();
     }
 
     @Override
-    public void updatePocketsLevel(World world, int pocketsLevel)
+    public void updatePocketsLevel(Level world, int pocketsLevel)
     {
         // Storing the current level of the pockets
         this.pocketsLevel = pocketsLevel;
@@ -107,12 +107,12 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
         for(int i=pocketsLevel*4; i<20; ++i)
             this.slots.get(i).enabled = false;
 
-        if(!world.isClient)
+        if(!world.isClientSide())
         {
             // Dropping the stacks in the pockets if the number of slots is decreased
             this.dropPocketsContents(pocketsLevel *4);
             // Syncing the client with the current level of the pockets
-            ServerPlayerEntity player = (ServerPlayerEntity)(Object)this;
+            ServerPlayer player = (ServerPlayer)(Object)this;
             new PocketsLevelMessage(player).sendToClient(player);
         }
     }
@@ -124,11 +124,11 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
         for(int i=startIndex; i<20; ++i)
         {
             // Dropping the stacks in the pockets if the player decreases the number of slots
-            ItemStack stack = this.getPockets().removeStack(i);
+            ItemStack stack = this.getPockets().removeItemNoUpdate(i);
             if(!stack.isEmpty())
             {
-                ServerPlayerEntity player = (ServerPlayerEntity)(Object)this;
-                player.dropItem(stack, false, true);
+                ServerPlayer player = (ServerPlayer)(Object)this;
+                player.drop(stack, false, Prediction.SERVER_ONLY);
             }
         }
     }
@@ -136,8 +136,8 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
     @Override
     public void clone(_IPlayerPockets other)
     {
-        for (int i = 0; i < this.getPockets().size(); ++i)
-            this.getPockets().setStack(i, other.getPockets().getStack(i));
+        for (int i = 0; i < this.getPockets().getContainerSize(); ++i)
+            this.getPockets().setItem(i, other.getPockets().getItem(i));
         this.arePocketsOpen = other.arePocketsOpen();
     }
 
@@ -146,87 +146,71 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
         PlayerDropInventoryCallback.AFTER.register(player ->
         {
             _IPlayerPockets pockets = (_IPlayerPockets)player;
-            for(int i=0; i<pockets.getPockets().size(); ++i)
+            for(int i=0; i<pockets.getPockets().getContainerSize(); ++i)
             {
-                ItemStack stack = pockets.getPockets().removeStack(i);
+                ItemStack stack = pockets.getPockets().removeItemNoUpdate(i);
                 if(!stack.isEmpty())
-                    player.dropItem(stack, false, true);
+                    player.drop(stack, false, Prediction.SERVER_ONLY);
             }
         });
     }
 
-    @Inject(method = "tickMovement", at = @At(
+    @Inject(method = "aiStep", at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/entity/player/PlayerInventory;updateItems()V"
+            target = "Lnet/minecraft/world/entity/player/Inventory;tick()V"
     ))
     private void updatePocketItems(CallbackInfo ci)
     {
-        for(int i = 0; i<this.getPockets().size(); ++i)
+        for(int i = 0; i<this.getPockets().getContainerSize(); ++i)
         {
-            if (this.getPockets().getStack(i).isEmpty())
+            if (this.getPockets().getItem(i).isEmpty())
                 continue;
 
-            PlayerEntity player = (PlayerEntity)(Object)this;
+            Player player = (Player)(Object)this;
             PocketSlot slot = this.slots.get(i);
-            slot.getStack().inventoryTick(player.getWorld(), player, slot.getIndex(), false);
+            slot.getItem().inventoryTick(player.level(), player, null);
         }
     }
 
-    @Inject(method = "writeCustomDataToNbt", at = @At("TAIL"))
-    private void writePocketsDataToNbt(NbtCompound nbt, CallbackInfo ci)
+    @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
+    private void writePocketsDataToNbt(ValueOutput output, CallbackInfo ci)
     {
-        NbtCompound pockets = new NbtCompound();
+        ValueOutput pockets = output.child(Resources.MOD_ID+".pockets");
         // Writing items
-        NbtList list = new NbtList();
-        for(int slot = 0; slot<this.getPockets().size(); ++slot)
+        ValueOutput.TypedOutputList<ItemStackWithSlot> items = pockets.list("items", ItemStackWithSlot.CODEC);
+        for(int slot = 0; slot<this.getPockets().getContainerSize(); ++slot)
         {
-            ItemStack stack = this.getPockets().getStack(slot);
-            if (stack.isEmpty())
-                continue;
-
-            NbtCompound compound = new NbtCompound();
-            compound.putByte("slot", (byte)slot);
-            list.add(stack.encode(((PlayerEntity)(Object)this).getRegistryManager(), compound));
+            ItemStack stack = this.getPockets().getItem(slot);
+            if(!stack.isEmpty())
+                items.add(new ItemStackWithSlot(slot, stack));
         }
-        pockets.put("items", list);
         // Writing state
         pockets.putBoolean("open", this.arePocketsOpen);
-
-        nbt.put(Resources.MOD_ID+".pockets", pockets);
     }
 
-    @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))
-    private void readPocketsDataFromNbt(NbtCompound nbt, CallbackInfo ci)
+    @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
+    private void readPocketsDataFromNbt(ValueInput input, CallbackInfo ci)
     {
-        NbtCompound pockets = nbt.getCompound(Resources.MOD_ID+".pockets");
-        if (pockets != null)
+        input.child(Resources.MOD_ID+".pockets").ifPresent(pockets ->
         {
             // Reading items
-            NbtList list = pockets.getList("items", NbtElement.COMPOUND_TYPE);
-            for (int i = 0; i < list.size(); ++i)
-            {
-                NbtCompound nbtCompound = list.getCompound(i);
-                int slot = nbtCompound.getByte("slot") & 0xFF;
-                ItemStack itemStack = ItemStack.fromNbtOrEmpty(((PlayerEntity)(Object)this).getRegistryManager(), nbtCompound);
-                if (itemStack.isEmpty())
-                    continue;
-
-                this.getPockets().setStack(slot, itemStack);
-            }
+            for(ItemStackWithSlot item : pockets.listOrEmpty("items", ItemStackWithSlot.CODEC))
+                if(item.isValidInContainer(this.getPockets().getContainerSize()))
+                    this.getPockets().setItem(item.slot(), item.stack());
             // Reading state
-            this.arePocketsOpen = pockets.getBoolean("open");
-        }
+            this.arePocketsOpen = pockets.getBooleanOr("open", false);
+        });
     }
 
-    @Mixin(PlayerScreenHandler.class)
+    @Mixin(InventoryMenu.class)
     public abstract static class AddPocketSlotsToPlayerInventory
     {
         @Inject(method = "<init>", at = @At("TAIL"))
-        private void addPocketSlotsToInventory(PlayerInventory inventory, boolean onServer, PlayerEntity owner, CallbackInfo ci)
+        private void addPocketSlotsToInventory(Inventory inventory, boolean onServer, Player owner, CallbackInfo ci)
         {
             AccessorScreenHandler handler = (AccessorScreenHandler) this;
             _IPlayerPockets player = ((_IPlayerPockets)owner);
-            Inventory pockets = player.getPockets();
+            Container pockets = player.getPockets();
 
             int id = 0;
             // The slots need to be always present but activated and visible only when necessary
@@ -251,13 +235,13 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
         }
     }
 
-    @Mixin(AbstractInventoryScreen.class)
+    @Mixin(EffectsInInventory.class)
     public abstract static class RemoveStatusEffectsRenderingWhenPocketsOpen
     {
-        @Inject(method = "drawStatusEffects", at = @At("HEAD"), cancellable = true)
-        private void removeStatusEffectsRendering(DrawContext context, int mouseX, int mouseY, CallbackInfo ci)
+        @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+        private void removeStatusEffectsRendering(GuiGraphicsExtractor context, int mouseX, int mouseY, CallbackInfo ci)
         {
-            _IPlayerPockets pockets = ((_IPlayerPockets)MinecraftClient.getInstance().player);
+            _IPlayerPockets pockets = ((_IPlayerPockets)Minecraft.getInstance().player);
             if(pockets.arePocketsOpen())
                 ci.cancel();
         }
@@ -266,21 +250,18 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
     @Mixin(InventoryScreen.class)
     public abstract static class RenderPocketsInPlayerInventory
     {
-        @Shadow @Final private RecipeBookWidget recipeBook;
+        @Unique private ImageButton pocketsButton;
 
-        @Unique private TexturedButtonWidget pocketsButton;
-
-        @Inject(method = "init", at = @At(
-                value = "INVOKE",
-                target = "Lnet/minecraft/client/gui/screen/recipebook/RecipeBookWidget;initialize(IILnet/minecraft/client/MinecraftClient;ZLnet/minecraft/screen/AbstractRecipeScreenHandler;)V",
-                shift = At.Shift.AFTER
-        ))
+        @Inject(method = "init", at = @At("TAIL"))
         private void initPocketsButton(CallbackInfo ci)
         {
-            _IPlayerPockets pockets = ((_IPlayerPockets)MinecraftClient.getInstance().player);
+            _IPlayerPockets pockets = ((_IPlayerPockets)Minecraft.getInstance().player);
+            // The screen might have been replaced by the creative inventory
+            if(Minecraft.getInstance().player.hasInfiniteMaterials())
+                return;
 
-            this.pocketsButton = new TexturedButtonWidget(0, 0, 20, 18,
-                    new ButtonTextures(Resources.POCKETS_BUTTON_NORMAL_TEXTURE, Resources.POCKETS_BUTTON_HIGHLIGHT_TEXTURE),
+            this.pocketsButton = new ImageButton(0, 0, 20, 18,
+                    new WidgetSprites(Resources.POCKETS_BUTTON_NORMAL_TEXTURE, Resources.POCKETS_BUTTON_HIGHLIGHT_TEXTURE),
                     button -> pockets.setPocketsOpen(!pockets.arePocketsOpen()));
             this.updatePocketsButtonPos();
 
@@ -289,11 +270,11 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
             ((AccessorScreen)this).getSelectables().add(this.pocketsButton);
         }
 
-        @Inject(method = "drawBackground", at = @At("TAIL"))
-        private void renderPocketSlots(DrawContext context, float delta, int mouseX, int mouseY, CallbackInfo ci)
+        @Inject(method = "extractBackground", at = @At("TAIL"))
+        private void renderPocketSlots(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci)
         {
             // Disabling the pockets button if the pockets are not open
-            _IPlayerPockets pockets = ((_IPlayerPockets)MinecraftClient.getInstance().player);
+            _IPlayerPockets pockets = ((_IPlayerPockets)Minecraft.getInstance().player);
             if(this.pocketsButton != null)
             {
                 this.pocketsButton.visible = pockets.getPocketLevel() > 0;
@@ -301,7 +282,7 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
             }
 
             // Do not render pockets if recipe book is open
-            if(this.recipeBook.isOpen())
+            if(((AccessorRecipeBookScreen)this).getRecipeBookComponent().isVisible())
                 return;
 
             if(pockets.getPocketLevel() == 0 || !pockets.arePocketsOpen())
@@ -316,37 +297,23 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
         @SuppressWarnings("unchecked")
         public void updatePocketsButtonPos()
         {
-            int x = ((AccessorHandledScreen<PlayerScreenHandler>)this).getX();
+            int x = ((AccessorHandledScreen<InventoryMenu>)this).getX();
             int height = ((AccessorScreen)this).getHeight();
             this.pocketsButton.setPosition(x+126, height/2-22);
         }
 
-        @Inject(method = "isClickOutsideBounds", at = @At("HEAD"), cancellable = true)
-        private void addPocketsOutsideInventoryBounds(double mouseX, double mouseY, int left, int top, int button,
-                                                      CallbackInfoReturnable<Boolean> cir)
+        @Inject(method = "onRecipeBookButtonClick", at = @At("TAIL"))
+        private void disablePocketsWhenRecipeBookOpen(CallbackInfo ci)
         {
-            int level = ((_IPlayerPockets)MinecraftClient.getInstance().player).getPocketLevel();
-            if(level == 0)
-                return;
-
-            // Mouse click is on the left or right pocket
-            boolean isLeftX = mouseX>left-55 && mouseX<(left-55+51);
-            boolean isRightX = mouseX>left+176+4 && mouseX<(left+176+4+51);
-            if(mouseY>top && mouseY<(top+32+18*level) && (isLeftX || isRightX))
-                cir.setReturnValue(false);
-        }
-
-        @Inject(method = "method_19891", at = @At("TAIL"))
-        private void disablePocketsWhenRecipeBookOpen(ButtonWidget button, CallbackInfo ci)
-        {
+            boolean isRecipeBookOpen = ((AccessorRecipeBookScreen)this).getRecipeBookComponent().isVisible();
             ((AccessorHandledScreen<?>)this).getHandler().slots.forEach((slot -> {
                 if(slot instanceof PocketSlot pocketSlot)
-                    pocketSlot.isRecipeBookOpen = this.recipeBook.isOpen();
+                    pocketSlot.isRecipeBookOpen = isRecipeBookOpen;
             }));
         }
 
         @Unique
-        private void renderPockets(DrawContext context, int level, boolean left)
+        private void renderPockets(GuiGraphicsExtractor context, int level, boolean left)
         {
             AccessorHandledScreen<?> accessor = (AccessorHandledScreen<?>)this;
 
@@ -356,22 +323,43 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
             int v = 0;
             int sizeX = 51;
             int sizeY = 32+18*(level-1);
-            context.drawTexture(Resources.POCKETS_TEXTURE, x, y, u, v, sizeX, sizeY);
+            context.blit(RenderPipelines.GUI_TEXTURED, Resources.POCKETS_TEXTURE, x, y, u, v, sizeX, sizeY, 256, 256);
         }
     }
 
-    @Mixin(CreativeInventoryScreen.class)
+    @Mixin(AbstractRecipeBookScreen.class)
+    public abstract static class ClickOutsidePocketsBounds
+    {
+        @Inject(method = "hasClickedOutside", at = @At("HEAD"), cancellable = true)
+        private void addPocketsOutsideInventoryBounds(double mouseX, double mouseY, int left, int top, CallbackInfoReturnable<Boolean> cir)
+        {
+            if(!((Object)this instanceof InventoryScreen))
+                return;
+
+            int level = ((_IPlayerPockets)Minecraft.getInstance().player).getPocketLevel();
+            if(level == 0)
+                return;
+
+            // Mouse click is on the left or right pocket
+            boolean isLeftX = mouseX>left-55 && mouseX<(left-55+51);
+            boolean isRightX = mouseX>left+176+4 && mouseX<(left+176+4+51);
+            if(mouseY>top && mouseY<(top+32+18*level) && (isLeftX || isRightX))
+                cir.setReturnValue(false);
+        }
+    }
+
+    @Mixin(CreativeModeInventoryScreen.class)
     public abstract static class DisablePocketsInCreativeInventory
     {
-        @Inject(method = "setSelectedTab", at = @At(
+        @Inject(method = "selectTab", at = @At(
                 value = "INVOKE",
-                target = "Lnet/minecraft/screen/slot/Slot;<init>(Lnet/minecraft/inventory/Inventory;III)V"
+                target = "Lnet/minecraft/world/inventory/Slot;<init>(Lnet/minecraft/world/Container;III)V"
         ))
-        private void removeAllPocketSlots(ItemGroup group, CallbackInfo ci)
+        private void removeAllPocketSlots(CreativeModeTab group, CallbackInfo ci)
         {
             // This is a fix which prevents using the @Redirect
-            CreativeInventoryScreen screen = (CreativeInventoryScreen)(Object)this;
-            screen.getScreenHandler().slots.removeIf((slot) -> slot instanceof PocketSlot);
+            CreativeModeInventoryScreen screen = (CreativeModeInventoryScreen)(Object)this;
+            screen.getMenu().slots.removeIf((slot) -> slot instanceof PocketSlot);
         }
     }
 
@@ -392,7 +380,7 @@ public abstract class PlayerWithPockets implements _IPlayerPockets
             new PocketsToggleMessage(handler.player).sendToClient(handler.player);
         }));
 
-        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(((player, origin, destination) ->
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(((player, origin, destination) ->
         {
             new PocketsLevelMessage(player).sendToClient(player);
             new PocketsToggleMessage(player).sendToClient(player);
