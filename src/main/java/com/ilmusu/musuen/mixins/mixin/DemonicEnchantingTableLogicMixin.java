@@ -82,7 +82,7 @@ public abstract class DemonicEnchantingTableLogicMixin
 
             // Count the number of skulls around the enchanting table
             for(BlockPos offset : _IDemonicEnchantmentScreenHandler.SKULLS_OFFSETS)
-                if(_IDemonicEnchantmentScreenHandler.isValidSkull(world.getBlockState(pos.add(offset))))
+                if(_IDemonicEnchantmentScreenHandler.isDemonicEnchantingBlock(world.getBlockState(pos.add(offset))))
                     ++MixinSharedData.skullsAroundEnchantingTable;
         }
 
@@ -298,7 +298,7 @@ public abstract class DemonicEnchantingTableLogicMixin
         {
             // This is a fix which prevents using the @Redirect
             BlockPos vanillaAirPos = tablePos.add(bookshelfOffset.getX()/2, bookshelfOffset.getY(), bookshelfOffset.getZ()/2);
-            if(_IDemonicEnchantmentScreenHandler.isValidSkull(world.getBlockState(vanillaAirPos)))
+            if(_IDemonicEnchantmentScreenHandler.isDemonicEnchantingBlock(world.getBlockState(vanillaAirPos)))
                 cir.setReturnValue(world.getBlockState(tablePos.add(bookshelfOffset)).isOf(Blocks.BOOKSHELF));
         }
 
@@ -311,7 +311,7 @@ public abstract class DemonicEnchantingTableLogicMixin
 
             for(BlockPos offset : _IDemonicEnchantmentScreenHandler.SKULLS_OFFSETS)
             {
-                if(random.nextInt(8) != 0 || !_IDemonicEnchantmentScreenHandler.isValidSkull(world.getBlockState(pos.add(offset))))
+                if(random.nextInt(8) != 0 || !_IDemonicEnchantmentScreenHandler.isDemonicEnchantingBlock(world.getBlockState(pos.add(offset))))
                     continue;
 
                 Vec3d pos0 = new Vec3d(pos.getX() + 0.5, (double)pos.getY() + 2.0, (double)pos.getZ() + 0.5);
