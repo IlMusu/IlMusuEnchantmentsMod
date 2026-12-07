@@ -7,6 +7,7 @@ import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.registry.Registry;
 
 import java.util.List;
@@ -24,6 +25,7 @@ public class ModConfigurations
     public static class ModConfig
     {
         public static final String DEMONIC_ENCHANTING_ENABLED = "demonic_enchanting_enabled";
+        public static final String DEMONIC_ENCHANTING_BLOCKS = "demonic_enchanting_blocks";
         public static final String DEMONIC_DAMAGE_DEFAULT_CAMERA_TILT_DUMPER = "demonic_damage_default_camera_tilt_dumper";
         public static final String DEMONIC_DAMAGE_DEMONCTION_CAMERA_TILT_DUMPER = "demonic_damage_demonction_camera_tilt_dumper";
         public static final String VEIN_MINING_ENABLED_WHILE_SNEAKING = "vein_mining_enabled_while_sneaking";
@@ -31,6 +33,7 @@ public class ModConfigurations
         public static final String VEIN_MINING_HAS_WHITE_LIST = "vein_mining_has_white_list";
         public static final String VEIN_MINING_WHITE_LIST = "vein_mining_white_list";
         public static final String VEIN_MINING_TOOLS = "vein_mining_tools";
+        public static final String GLUTTONY_EFFICIENCY = "gluttony_efficiency";
     }
 
     public static final Configuration MOD = new Configuration(Resources.MOD_ID, "mod");
@@ -49,6 +52,15 @@ public class ModConfigurations
             # the demonic enchantments will be obtained thought the enchanting table as vanilla enchantments.""",
             Object::toString,
             Boolean::parseBoolean);
+        MOD.setConfigIfAbsent(
+            ModConfig.DEMONIC_ENCHANTING_BLOCKS,
+            List.of(new Identifier("minecraft:wither_skeleton_skull"), new Identifier("minecraft:wither_skeleton_wall_skull")), """
+            # These are the blocks that must be placed around the enchanting table to enable the demonic enchanting.
+            # The blocks must be written inside the square brackets, separated by commas: the blocks ids can be
+            # found in game using the F3+H "Advanced Tooltips". Remember to include both the floor and wall variants.
+            # An example is the following: [minecraft:wither_skeleton_skull, minecraft:wither_skeleton_wall_skull]""",
+            ModConfigurations::listOfIdentifiersToString,
+            ModConfigurations::stringToListOfIdentifiers);
         MOD.setConfigIfAbsent(
             ModConfig.DEMONIC_DAMAGE_DEFAULT_CAMERA_TILT_DUMPER, 0.5F, """
             # When using Demonic Enchantments, the player is inflicted Demonic Damage and can be distracting because
@@ -96,6 +108,14 @@ public class ModConfigurations
             # An example is the following: [pickaxe, axe, shovel, hoe]""",
             ModConfigurations::listOfStringsToString,
             ModConfigurations::stringToListOfStrings);
+        MOD.setConfigIfAbsent(
+            ModConfig.GLUTTONY_EFFICIENCY, 0.8F, """
+            # The gluttony enchantment eats food only when the missing hunger is at least this fraction of the
+            # hunger restored by the food, to avoid wasting too much food. Making this value smaller makes the
+            # enchantment eat earlier (wasting more food), making it bigger makes it wait longer.
+            # The value is clamped between 0.0 and 1.0.""",
+            Object::toString,
+            Float::parseFloat);
 
         // Loading the configuration for the enchantments from file
         ENCHANTMENTS.load();
@@ -128,6 +148,13 @@ public class ModConfigurations
         return (boolean) MOD.getConfigValue(ModConfig.DEMONIC_ENCHANTING_ENABLED, null);
     }
 
+    @SuppressWarnings("unchecked")
+    public static boolean isDemonicEnchantingBlock(BlockState state)
+    {
+        List<Identifier> blocks = (List<Identifier>) MOD.getConfigValue(ModConfig.DEMONIC_ENCHANTING_BLOCKS, null);
+        return blocks.contains(Registry.BLOCK.getId(state.getBlock()));
+    }
+
     public static float getDemonicDamageDefaultCameraDumping()
     {
         return (float) MOD.getConfigValue(ModConfig.DEMONIC_DAMAGE_DEFAULT_CAMERA_TILT_DUMPER, null);
@@ -136,6 +163,12 @@ public class ModConfigurations
     public static float getDemonicDamageDemonctionCameraDumping()
     {
         return (float) MOD.getConfigValue(ModConfig.DEMONIC_DAMAGE_DEMONCTION_CAMERA_TILT_DUMPER, null);
+    }
+
+    public static float getGluttonyEfficiency()
+    {
+        float efficiency = (float) MOD.getConfigValue(ModConfig.GLUTTONY_EFFICIENCY, null);
+        return MathHelper.clamp(efficiency, 0.0F, 1.0F);
     }
 
     public static boolean shouldEnableVeinMining(PlayerEntity player)
